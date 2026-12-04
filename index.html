@@ -430,6 +430,16 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
           <input type="hidden" id="calc-type" value="aller">
         </div>
 
+        <!-- Décollage / atterrissage -->
+        <div class="calc-field" id="calc-sens-field" style="grid-column:1/-1">
+          <label>Votre vol</label>
+          <div class="calc-type-grid" id="calc-sens-grid">
+            <button type="button" class="calc-type-btn active" data-sens="decollage">&#x2708;&#xfe0f; D&#xe9;collage</button>
+            <button type="button" class="calc-type-btn" data-sens="atterrissage">&#x1f6ec; Atterrissage</button>
+          </div>
+          <input type="hidden" id="calc-sens" value="decollage">
+        </div>
+
         <!-- Date et heure aller -->
         <div class="calc-field">
           <label for="calc-date-aller">Date</label>
@@ -858,12 +868,22 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             </div>
             <input type="hidden" name="type" id="f-type" value="aller">
           </div>
+          <div class="fg">
+            <label class="fl">Votre vol</label>
+            <div class="form-type-row" id="form-sens-row">
+              <button type="button" class="form-type-btn active" data-val="decollage">&#x2708;&#xfe0f; D&#xe9;collage</button>
+              <button type="button" class="form-type-btn" data-val="atterrissage">&#x1f6ec; Atterrissage</button>
+            </div>
+            <input type="hidden" name="sens" id="f-sens" value="decollage">
+            <span id="f-sens-hint" style="display:none;font-size:0.78rem;color:var(--gris);margin-top:6px">Indiquez l'heure d'atterrissage pr&#xe9;vue&#xa0;: nous suivons votre vol et vous attendons &#xe0; la sortie.</span>
+          </div>
           <div class="fg"><label class="fl" for="f-depart">Adresse de départ *</label><input type="text" class="fi" name="depart" id="f-depart" placeholder="Votre adresse..." required></div>
           <div class="fg"><label class="fl" for="f-arrivee">Adresse d'arrivée *</label><input type="text" class="fi" name="arrivee" id="f-arrivee" placeholder="Aéroport, gare..." required></div>
           <div class="form-row">
             <div class="fg"><label class="fl" for="f-date">Date *</label><input type="date" class="fi" name="date" id="f-date" required></div>
-            <div class="fg"><label class="fl" for="f-heure">Heure de d&#xe9;collage *</label><input type="time" class="fi" name="heure" id="f-heure" required></div>
+            <div class="fg"><label class="fl" for="f-heure" id="f-heure-label">Heure de d&#xe9;collage *</label><input type="time" class="fi" name="heure" id="f-heure" required></div>
           </div>
+          <div class="fg" id="f-vol-bloc" style="display:none"><label class="fl" for="f-vol">Num&#xe9;ro de vol</label><input type="text" class="fi" name="vol" id="f-vol" placeholder="Ex: FR1234 &#x2014; pour suivre un &#xe9;ventuel retard" style="text-transform:uppercase"></div>
           <div id="f-retour-bloc" style="display:none">
             <div class="form-row" style="margin-top:0">
               <div class="fg"><label class="fl" for="f-date-retour">Date retour</label><input type="date" class="fi" name="date_retour" id="f-date-retour"></div>
@@ -884,13 +904,13 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
           </div>
           <div class="fg">
             <button type="button" id="toggle-options-btn" onclick="toggleOptionsForm()" style="background:transparent;border:1px dashed var(--border2);border-radius:10px;padding:12px 16px;color:var(--or2);font-size:0.88rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%">
-              <span>+ Options suppl&#xe9;mentaires <span style="color:var(--gris);font-weight:400">(bagages, vol, si&#xe8;ge b&#xe9;b&#xe9;, v&#xe9;hicule...)</span></span>
+              <span>+ Options suppl&#xe9;mentaires <span style="color:var(--gris);font-weight:400">(bagages, marge, si&#xe8;ge b&#xe9;b&#xe9;, v&#xe9;hicule...)</span></span>
               <span id="toggle-options-icon">&#x25be;</span>
             </button>
           </div>
           <div id="options-supplementaires" style="display:none">
           <div class="form-row">
-            <div class="fg">
+            <div class="fg" id="f-marge-bloc">
               <label class="fl" for="f-marge">Marge souhait&#xe9;e avant vol</label>
               <select class="fi" name="marge" id="f-marge">
                 <option value="90">1h30 — Vols court-courriers</option>
@@ -900,7 +920,6 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
               </select>
               <span style="font-size:0.72rem;color:var(--gris);margin-top:5px;display:block">&#x26a0;&#xfe0f; Pr&#xe9;voyez plus de temps aux heures de pointe</span>
             </div>
-            <div class="fg"><label class="fl" for="f-vol">Num&#xe9;ro de vol</label><input type="text" class="fi" name="vol" id="f-vol" placeholder="Ex: SN3724" style="text-transform:uppercase"></div>
           </div>
           <div class="form-row">
             <div class="fg"><label class="fl" for="f-bagages-grandes">Grandes valises</label>
@@ -1373,6 +1392,7 @@ async function calculerPrix(){
       arr:document.getElementById('calc-arrivee').value,
       dateAller:document.getElementById('calc-date-aller')?.value||'',
       heureAller:document.getElementById('calc-heure-aller')?.value||'',
+      sens:(document.getElementById('calc-service')||{}).value==='prive'?'':((document.getElementById('calc-sens')||{}).value||'decollage'),
       passagers:document.getElementById('calc-passagers')?.value||'1',
       bagagesGrandes:document.getElementById('calc-bagages-grandes')?.value||'0',
       bagagesPetites:document.getElementById('calc-bagages-petites')?.value||'0',
@@ -1394,6 +1414,7 @@ function prefillForm(){
   var fa=document.getElementById('f-arrivee');if(fa)fa.value=r.arr;
   var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller||new Date().toISOString().split('T')[0];
   var fh=document.getElementById('f-heure');if(fh&&r.heureAller)fh.value=r.heureAller;
+  if(r.sens)setFormSens(r.sens);
   var fp=document.getElementById('f-passagers');if(fp&&r.passagers)fp.value=r.passagers;
   var fbg=document.getElementById('f-bagages-grandes');if(fbg&&r.bagagesGrandes)fbg.value=r.bagagesGrandes;
   var fbp=document.getElementById('f-bagages-petites');if(fbp&&r.bagagesPetites)fbp.value=r.bagagesPetites;
@@ -1437,6 +1458,22 @@ function setFormType(v,btn){
   document.getElementById('f-retour-bloc').style.display=v==='ar'?'block':'none';
 }
 
+function setFormSens(v){
+  var atterr=(v==='atterrissage');
+  var h=document.getElementById('f-sens');if(h)h.value=atterr?'atterrissage':'decollage';
+  document.querySelectorAll('#form-sens-row .form-type-btn').forEach(function(b){
+    b.classList.toggle('active', b.dataset.val===(atterr?'atterrissage':'decollage'));
+  });
+  var lbl=document.getElementById('f-heure-label');
+  if(lbl)lbl.innerHTML=atterr?'Heure d\'atterrissage *':'Heure de d&#xe9;collage *';
+  var mb=document.getElementById('f-marge-bloc');if(mb)mb.style.display=atterr?'none':'';
+  var vb=document.getElementById('f-vol-bloc');if(vb)vb.style.display=atterr?'':'none';
+  var hint=document.getElementById('f-sens-hint');if(hint)hint.style.display=atterr?'block':'none';
+  var fd=document.getElementById('f-depart'),fa=document.getElementById('f-arrivee');
+  if(fd)fd.placeholder=atterr?'A\u00e9roport de Charleroi, Zaventem...':'Votre adresse...';
+  if(fa)fa.placeholder=atterr?'Votre adresse...':'A\u00e9roport, gare...';
+}
+
 async function submitForm(e){
   e.preventDefault();
   var form=document.getElementById('resa-form');
@@ -1458,8 +1495,10 @@ async function submitForm(e){
   var equipement=data.get('equipement')||'aucun';
   var siegesBebe=data.get('sieges_bebe')||'non';
   var vehiculePref=data.get('vehicule_pref')||'auto';
+  var atterr=(data.get('sens')==='atterrissage');
+  if(!atterr)vol='';
   var heurePickupStr='',heureDepStr='';
-  if(heure&&window._calcResult&&window._calcResult.km){
+  if(!atterr&&heure&&window._calcResult&&window._calcResult.km){
     var dist=window._calcResult.km;
     var tempsTrajet=Math.ceil(dist/90*60);
     var parts2=heure.split(':');
@@ -1500,13 +1539,18 @@ async function submitForm(e){
   if(data.get('email'))msg+=data.get('email')+nl;
   msg+=nl+(type==='ar'?'Aller-retour':'Aller simple')+nl;
   msg+=dateAff+nl;
-  msg+='Heure de decollage: '+heure+nl;
-  msg+='Marge souhaitee avant vol: '+margeAff+nl;
+  if(atterr){
+    msg+='ATTERRISSAGE - recuperation a l\'aeroport'+nl;
+    msg+='Heure d\'atterrissage: '+heure+nl;
+  }else{
+    msg+='Heure de decollage: '+heure+nl;
+    msg+='Marge souhaitee avant vol: '+margeAff+nl;
+  }
   if(heureDepStr)msg+='Partir Carrieres a '+heureDepStr+nl;
   if(heurePickupStr)msg+='Suggestion prise en charge: '+heurePickupStr+nl;
   msg+='Depart: '+depart+nl;
   msg+='Arrivee: '+arrivee+nl;
-  if(vol)msg+='Vol aller: '+vol+nl;
+  if(vol)msg+=(atterr?'Numero de vol: ':'Vol aller: ')+vol+nl;
   msg+='Passagers: '+passagers+nl;
   if(bagagesLabel&&bagagesLabel!=='Aucun')msg+='Bagages: '+bagagesLabel+nl;
   if(siegesBebe&&siegesBebe!=='non')msg+='Siege: '+(bebeLabels[siegesBebe]||siegesBebe)+nl;
@@ -1522,7 +1566,7 @@ async function submitForm(e){
   // Email via Web3Forms
   var w3fData={
     'access_key':'1d46a126-9dab-4f6e-a0f1-bffec0073d89',
-    'subject':'Reservation '+prenom+' '+nom+' - '+dateAff,
+    'subject':'Reservation '+prenom+' '+nom+' - '+dateAff+(atterr?' (atterrissage)':''),
     'from_name':'Facciolini Mobility - Site Web',
     'replyto':data.get('email')||'',
     'name':prenom+' '+nom,
@@ -1531,13 +1575,13 @@ async function submitForm(e){
     'message':
       'TYPE: '+(type==='ar'?'Aller-retour':'Aller simple')+'\n'+
       'DATE: '+dateAff+'\n'+
-      'HEURE DE DECOLLAGE: '+heure+'\n'+
-      'MARGE SOUHAITEE AVANT VOL: '+margeAff+'\n'+
+      (atterr?'VOL: ATTERRISSAGE (recuperation a l\'aeroport)\n'+'HEURE D\'ATTERRISSAGE: '+heure+'\n'
+             :'HEURE DE DECOLLAGE: '+heure+'\n'+'MARGE SOUHAITEE AVANT VOL: '+margeAff+'\n')+
       (heureDepStr?'DEPART CARRIERES: '+heureDepStr+'\n':'')+
       (heurePickupStr?'SUGGESTION PRISE EN CHARGE: '+heurePickupStr+'\n':'')+
       'DEPART: '+depart+'\n'+
       'ARRIVEE: '+arrivee+'\n'+
-      (vol?'VOL ALLER: '+vol+'\n':'')+
+      (vol?(atterr?'NUMERO DE VOL: ':'VOL ALLER: ')+vol+'\n':'')+
       'PASSAGERS: '+passagers+'\n'+
       (bagagesLabel&&bagagesLabel!=='Aucun'?'BAGAGES: '+bagagesLabel+'\n':'')+
       (siegesBebe&&siegesBebe!=='non'?'SIEGE ENFANT: '+(bebeLabels[siegesBebe]||siegesBebe)+'\n':'')+
@@ -1548,10 +1592,10 @@ async function submitForm(e){
   };
   /* Demande envoyée aussi dans l'application (Firebase) — en parallèle, sans bloquer l'e-mail ni WhatsApp */
   var appPromise=envoyerDemandeApp({
-    prenom:prenom,nom:nom,tel:tel,email:data.get('email')||'',type:type,date:date,heureVol:heure,marge:marge,
-    pickup:heurePickupStr.replace('h',':'),depart:depart,arrivee:arrivee,vol:vol,passagers:parseInt(passagers)||1,
+    prenom:prenom,nom:nom,tel:tel,email:data.get('email')||'',type:type,date:date,heureVol:heure,marge:atterr?0:marge,
+    pickup:atterr?heure:heurePickupStr.replace('h',':'),depart:depart,arrivee:arrivee,vol:vol,passagers:parseInt(passagers)||1,
     grandes:bagagesGrandes,petites:bagagesPetites,equipement:equipement,sieges:siegesBebe,vehicule:isTalentoGuess?'minivan':'berline',
-    dateRetour:type==='ar'?dateR:'',heureRetour:type==='ar'?heureR:'',volRetour:type==='ar'?volRetour:'',notes:notes,
+    dateRetour:type==='ar'?dateR:'',heureRetour:type==='ar'?heureR:'',volRetour:type==='ar'?volRetour:'',notes:atterr?('ATTERRISSAGE a '+heure+' - recuperation a l\'aeroport'+(notes?'\n'+notes:'')):notes,
     prix:calcResult&&calcResult.prix?Number(calcResult.prix)||0:0,km:calcResult&&calcResult.km?Number(calcResult.km)||0:0,
     estime:!!(calcResult&&calcResult.estime),pot:data.get('site_web')||''
   });
@@ -1662,6 +1706,13 @@ function envoyerDemandeApp(d){
       btn.addEventListener('click', function(){
         setFormType(this.getAttribute('data-val'));
       });
+    });
+  }
+
+  var sensRow=document.getElementById('form-sens-row');
+  if(sensRow){
+    sensRow.querySelectorAll('.form-type-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ setFormSens(this.getAttribute('data-val')); });
     });
   }
 
@@ -1816,7 +1867,9 @@ document.addEventListener('click', function(e){
     if(hint) hint.innerHTML = prive
       ? "Restaurant, gare, h&ocirc;pital, rendez-vous, soir&eacute;e &mdash; d'une adresse &agrave; une autre, dans un rayon de 40&nbsp;km. &Agrave; partir de 45&nbsp;&euro; l'aller."
       : "Zaventem, Charleroi ou tout autre a&eacute;roport &mdash; avec suivi de vol inclus.";
-    if(lblH) lblH.innerHTML = prive ? "Heure de prise en charge" : "Heure de d&eacute;collage";
+    var atterr=((document.getElementById('calc-sens')||{}).value==='atterrissage');
+    if(lblH) lblH.innerHTML = prive ? "Heure de prise en charge" : (atterr ? "Heure d'atterrissage" : "Heure de d&eacute;collage");
+    var sf=document.getElementById('calc-sens-field'); if(sf) sf.style.display = prive ? 'none' : '';
     if(lblT) lblT.innerHTML = prive ? "Aller simple ou aller-retour&nbsp;?" : "Type de course";
 
     if(grid){
@@ -1848,6 +1901,17 @@ document.addEventListener('click', function(e){
     if(typeof gtag==='function'){
       gtag('event','calc_service_change',{'service':b.dataset.svc});
     }
+  });
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('#calc-sens-grid .calc-type-btn');
+    if(!b)return;
+    e.preventDefault();
+    document.querySelectorAll('#calc-sens-grid .calc-type-btn').forEach(function(x){x.classList.remove('active');});
+    b.classList.add('active');
+    var f=document.getElementById('calc-sens');
+    if(f)f.value=b.dataset.sens;
+    maj();
   });
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',maj);
