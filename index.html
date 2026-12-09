@@ -978,7 +978,7 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
         <div class="form-success" id="form-success">
           <div style="font-size:3rem;margin-bottom:16px">✅</div>
           <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;margin-bottom:12px">Demande envoyée !</h3>
-          <p style="color:var(--gris);margin-bottom:24px">Merci ! Nous vous contactons très prochainement pour confirmer votre réservation et vous donner le prix exact.</p>
+          <p style="color:var(--gris);margin-bottom:24px">Merci ! Nous vous recontactons très rapidement par téléphone ou WhatsApp pour confirmer votre réservation.</p>
           <a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa">💬 Confirmer sur WhatsApp</a>
         </div>
       </div>
@@ -1296,7 +1296,7 @@ async function estimatePriceFallback(depart,arrivee,type,isTalento){
       if(isAR)prix*=2;
       if(isTalento)prix=roundTo(prix+SUP_CAMION*(isAR?2:1),ARRONDI);
     }
-    return {prix:prix,km:km,estime:true};
+    return {prix:prix,km:km,dur:rt.duration||0,estime:true};
   }catch(e){return null;}
 }
 let calcCoords={dep:null,arr:null};
@@ -1529,7 +1529,7 @@ async function calculerPrix(){
     let km=window._calcKm;
     if(!km){
       const rt=await routeCalculer(dep,arr);
-      if(rt){km=Math.round(rt.distance/1000);window._calcKm=km;}
+      if(rt){km=Math.round(rt.distance/1000);window._calcKm=km;window._calcDur=rt.duration;}
     }
     if(!km){throw new Error('Distance non calculée');}
     if(km>400){
@@ -1622,7 +1622,7 @@ async function calculerPrix(){
     const heureRetourJour=document.getElementById('calc-heure-retour')?.value||'';
     const dateRetourDiff=document.getElementById('calc-date-retour')?.value||'';
     const heureRetourDiff=document.getElementById('calc-heure-retour-diff')?.value||'';
-    window._calcResult={prix,type,km,
+    window._calcResult={prix,type,km,dur:window._calcDur||0,
       dep:document.getElementById('calc-depart').value,
       arr:document.getElementById('calc-arrivee').value,
       dateAller:document.getElementById('calc-date-aller')?.value||'',
@@ -1647,7 +1647,7 @@ function prefillForm(){
   // Pré-remplir adresses
   var fd=document.getElementById('f-depart');if(fd)fd.value=r.dep;
   var fa=document.getElementById('f-arrivee');if(fa)fa.value=r.arr;
-  var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller||new Date().toISOString().split('T')[0];
+  var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller||dateLocaleISO(0);
   var fh=document.getElementById('f-heure');if(fh&&r.heureAller)fh.value=r.heureAller;
   if(r.sens)setFormSens(r.sens);
   var fp=document.getElementById('f-passagers');if(fp&&r.passagers)fp.value=r.passagers;
@@ -1691,7 +1691,29 @@ function setFormType(v,btn){
     b.classList.toggle('active', b.dataset.val===v);
   });
   document.getElementById('f-retour-bloc').style.display=v==='ar'?'block':'none';
+  var fdr=document.getElementById('f-date-retour');if(fdr)fdr.required=(v==='ar');
 }
+/* ===== CONTRÔLE DES DATES DU FORMULAIRE ===== */
+function escHtml(t){return String(t||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dateLocaleISO(dec){var d=new Date();d.setDate(d.getDate()+(dec||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function verifierDatesFormulaire(){
+  var fd=document.getElementById('f-date'),fdr=document.getElementById('f-date-retour');
+  var ar=(document.getElementById('f-type')||{}).value==='ar';
+  [fd,fdr].forEach(function(el){if(el)el.setCustomValidity('');});
+  var auj=dateLocaleISO(0);
+  if(fd&&fd.value&&fd.value<auj){fd.setCustomValidity('Cette date est déjà passée. Choisissez la date de votre trajet.');fd.reportValidity();return false;}
+  if(ar&&fdr){
+    if(!fdr.value){fdr.setCustomValidity('Indiquez la date de votre retour.');fdr.reportValidity();return false;}
+    if(fd&&fd.value&&fdr.value<fd.value){fdr.setCustomValidity('Le retour ne peut pas être avant l\'aller.');fdr.reportValidity();return false;}
+  }
+  return true;
+}
+(function(){
+  var auj=dateLocaleISO(0);
+  ['f-date','f-date-retour'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.min=auj;el.addEventListener('input',function(){el.setCustomValidity('');});});
+  var fd=document.getElementById('f-date'),fdr=document.getElementById('f-date-retour');
+  if(fd&&fdr)fd.addEventListener('change',function(){if(fd.value)fdr.min=fd.value;});
+})();
 
 function setFormSens(v){
   var atterr=(v==='atterrissage');
@@ -1711,6 +1733,9 @@ function setFormSens(v){
 
 async function submitForm(e){
   e.preventDefault();
+  if(!verifierDatesFormulaire())return;
+  /* WhatsApp s'ouvre pendant le clic : ouverte plus tard, après l'envoi de l'e-mail, l'iPhone bloque la fenêtre */
+  var waWin=null;try{waWin=window.open('about:blank','_blank');}catch(_){waWin=null;}
   var form=document.getElementById('resa-form');
   var submitBtn=document.getElementById('resa-submit-btn');
   if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='Envoi en cours...';}
@@ -1732,20 +1757,6 @@ async function submitForm(e){
   var vehiculePref=data.get('vehicule_pref')||'auto';
   var atterr=(data.get('sens')==='atterrissage');
   if(!atterr)vol='';
-  var heurePickupStr='',heureDepStr='';
-  if(!atterr&&heure&&window._calcResult&&window._calcResult.km){
-    var dist=window._calcResult.km;
-    var tempsTrajet=Math.ceil(dist/90*60);
-    var parts2=heure.split(':');
-    var heureVol=parseInt(parts2[0])*60+parseInt(parts2[1]);
-    var heurePickup=heureVol-marge-tempsTrajet;
-    if(heurePickup<0)heurePickup+=1440;
-    var hP=Math.floor(heurePickup/60),mP=heurePickup%60;
-    heurePickupStr=(hP<10?'0':'')+hP+'h'+(mP<10?'0':'')+mP;
-    var hDep=heurePickup-5;if(hDep<0)hDep+=1440;
-    var hD2=Math.floor(hDep/60),mD2=hDep%60;
-    heureDepStr=(hD2<10?'0':'')+hD2+'h'+(mD2<10?'0':'')+mD2;
-  }
   var equipLabels={'aucun':'','ski':'Materiel ski / sport','velo':'Velo'};
   var bagParts=[];
   if(bagagesGrandes>0)bagParts.push(bagagesGrandes+' grande'+(bagagesGrandes>1?'s':'')+' valise'+(bagagesGrandes>1?'s':''));
@@ -1764,9 +1775,27 @@ async function submitForm(e){
       calcResult=null;
     }
   }
+  /* le calculateur ne vaut que s'il portait sur les mêmes adresses que le formulaire */
+  if(calcResult&&(geoNorm(calcResult.dep)!==geoNorm(depart)||geoNorm(calcResult.arr)!==geoNorm(arrivee)))calcResult=null;
   if((!calcResult||!calcResult.prix)&&depart&&arrivee){
     calcResult=await estimatePriceFallback(depart,arrivee,type,isTalentoGuess);
   }
+  /* Repère d'heure de prise en charge pour Jean-François (le client ne le voit pas) :
+     heure du vol − marge − durée normale du trajet. Les heures de pointe ne sont PAS comprises : à recalculer. */
+  var heurePickupStr='',datePickup=date,pickupVeille=false;
+  if(!atterr&&heure&&calcResult&&(calcResult.dur>0||calcResult.km>0)){
+    var tempsTrajet=calcResult.dur>0?Math.ceil(calcResult.dur/60):Math.ceil(calcResult.km/90*60);
+    var parts2=heure.split(':');
+    var heurePickup=parseInt(parts2[0],10)*60+parseInt(parts2[1],10)-marge-tempsTrajet;
+    if(heurePickup<0){
+      heurePickup+=1440;pickupVeille=true;
+      var dV=new Date(date+'T12:00:00');dV.setDate(dV.getDate()-1);
+      datePickup=dV.getFullYear()+'-'+String(dV.getMonth()+1).padStart(2,'0')+'-'+String(dV.getDate()).padStart(2,'0');
+    }
+    var hP=Math.floor(heurePickup/60),mP=heurePickup%60;
+    heurePickupStr=(hP<10?'0':'')+hP+'h'+(mP<10?'0':'')+mP;
+  }
+  var pickupTxt=heurePickupStr?heurePickupStr+(pickupVeille?' la veille ('+fmtDateFR(datePickup)+')':'')+' — repère sans heures de pointe, à recalculer':'';
   var nl='\n';
   var msg='NOUVELLE RESERVATION - Facciolini Mobility'+nl;
   msg+='━━━━━━━━━━━━━━━━━━━━━━━'+nl+nl;
@@ -1781,8 +1810,7 @@ async function submitForm(e){
     msg+='Heure de decollage: '+heure+nl;
     msg+='Marge souhaitee avant vol: '+margeAff+nl;
   }
-  if(heureDepStr)msg+='Partir Carrieres a '+heureDepStr+nl;
-  if(heurePickupStr)msg+='Suggestion prise en charge: '+heurePickupStr+nl;
+  if(pickupTxt)msg+='Repere prise en charge: '+pickupTxt+nl;
   msg+='Depart: '+depart+nl;
   msg+='Arrivee: '+arrivee+nl;
   if(vol)msg+=(atterr?'Numero de vol: ':'Vol aller: ')+vol+nl;
@@ -1812,8 +1840,7 @@ async function submitForm(e){
       'DATE: '+dateAff+'\n'+
       (atterr?'VOL: ATTERRISSAGE (recuperation a l\'aeroport)\n'+'HEURE D\'ATTERRISSAGE: '+heure+'\n'
              :'HEURE DE DECOLLAGE: '+heure+'\n'+'MARGE SOUHAITEE AVANT VOL: '+margeAff+'\n')+
-      (heureDepStr?'DEPART CARRIERES: '+heureDepStr+'\n':'')+
-      (heurePickupStr?'SUGGESTION PRISE EN CHARGE: '+heurePickupStr+'\n':'')+
+      (pickupTxt?'REPERE PRISE EN CHARGE: '+pickupTxt+'\n':'')+
       'DEPART: '+depart+'\n'+
       'ARRIVEE: '+arrivee+'\n'+
       (vol?(atterr?'NUMERO DE VOL: ':'VOL ALLER: ')+vol+'\n':'')+
@@ -1864,9 +1891,18 @@ async function submitForm(e){
     });
   }
   try{await appPromise;}catch(e){}
-  window.open('https://wa.me/32471692650?text='+encodeURIComponent(msg),'_blank');
+  var waUrl='https://wa.me/32471692650?text='+encodeURIComponent(msg);
+  if(waWin&&!waWin.closed){try{waWin.location.href=waUrl;}catch(_){window.open(waUrl,'_blank');}}else{window.open(waUrl,'_blank');}
   form.style.display='none';
   var successBox=document.getElementById('form-success');
+  if(emailOk){
+    var prixOk=calcResult&&calcResult.prix&&!calcResult.estime;
+    successBox.innerHTML='<div style="font-size:3rem;margin-bottom:16px">✅</div>'+
+      '<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:12px">Demande envoyée !</h3>'+
+      '<p style="color:var(--gris);margin-bottom:24px">Merci '+escHtml(prenom)+' ! Nous vous recontactons très rapidement par téléphone ou WhatsApp pour confirmer votre réservation'+
+      (prixOk?'. Le tarif annoncé de <strong>'+calcResult.prix+' €</strong> est celui que vous paierez.':' et vous donner votre tarif fixe.')+'</p>'+
+      '<a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa">💬 Nous écrire sur WhatsApp</a>';
+  }
   if(!emailOk){
     successBox.innerHTML='<div style="font-size:3rem;margin-bottom:16px">⚠️</div>'+
       '<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:12px">Demande préparée, mais l\'envoi automatique a échoué</h3>'+
