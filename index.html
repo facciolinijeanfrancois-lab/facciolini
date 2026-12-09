@@ -190,7 +190,7 @@ input[type="date"].fi,input[type="time"].fi{color-scheme:dark;}
 .calc-detail strong{color:var(--blanc);}
 .calc-dist-info{font-size:0.82rem;color:var(--or);margin-top:8px;min-height:20px;}
 .ac-wrap-calc{position:relative;}
-.ac-drop-calc{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);border:1px solid var(--border2);border-radius:10px;z-index:999;max-height:200px;overflow-y:auto;display:none;box-shadow:0 12px 40px rgba(0,0,0,0.5);}
+.ac-drop-calc{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);border:1px solid var(--border2);border-radius:10px;z-index:999;max-height:320px;overflow-y:auto;display:none;box-shadow:0 12px 40px rgba(0,0,0,0.5);}
 .ac-item-calc{padding:12px 16px;font-size:0.88rem;cursor:pointer;border-bottom:1px solid var(--border);transition:background 0.15s;}
 .ac-item-calc:hover{background:rgba(201,168,76,0.05);}
 .ac-main-calc{color:var(--blanc);font-weight:500;}
@@ -1066,90 +1066,215 @@ function fmtDateFR(ds){
   return d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
 
-/* ===== Recherche d'adresse et calcul d'itinéraire AVEC SECOURS AUTOMATIQUE =====
-   Adresses : Photon (Komoot) -> Nominatim (OpenStreetMap)
-   Itinéraire : OSRM -> OSRM FOSSGIS (openstreetmap.de) -> Valhalla (openstreetmap.de)
-   Un service en panne est mis de côté 10 minutes pour que le client n'attende pas à chaque lettre. */
+/* ===== ADRESSES ET DISTANCES : SYSTÈME À PLUSIEURS ÉTAGES, SANS ATTENTE =====
+   1) Lieux intégrés au site (aéroports, gares, communes desservies) et adresses déjà choisies sur
+      cet appareil : affichés à la première lettre, sans internet.
+   2) Google (précis, numéros de maison) ET Photon (OpenStreetMap) interrogés EN MÊME TEMPS :
+      la première bonne réponse s'affiche, Google remplace Photon s'il arrive juste après.
+   3) Si les deux échouent : OpenStreetMap (Nominatim), avec un second essai automatique.
+   4) Si rien ne répond : le client peut continuer avec l'adresse tapée (elle est localisée au
+      moment du calcul) ou nous appeler. Il n'est jamais bloqué.
+   Distances : deux serveurs OSRM interrogés en même temps (mêmes km que la grille tarifaire),
+   Valhalla en dernier recours.
+   Google : clé limitée à ce site et au seul service d'adresses ; plafond du projet 300 recherches
+   par jour (reste dans la partie gratuite de Google) + 40 appels par appareil et par jour. */
+if(!Promise.any)Promise.any=function(ps){return new Promise(function(res,rej){var n=ps.length,e=0;if(!n)rej(new Error('vide'));ps.forEach(function(p){Promise.resolve(p).then(res,function(){if(++e===n)rej(new Error('aucun'));});});});};
+if(!Promise.allSettled)Promise.allSettled=function(ps){return Promise.all(ps.map(function(p){return Promise.resolve(p).then(function(v){return {status:'fulfilled',value:v};},function(r){return {status:'rejected',reason:r};});}));};
+var GKEY='AIzaSyBEMSdIENxC95y7woIHI4mAyoSSHjFsCfQ',G_MAX_APPAREIL=40;
 var GEO_PANNE={};
 function geoEnPanne(n){return GEO_PANNE[n]&&Date.now()<GEO_PANNE[n];}
-function geoMarquerPanne(n){GEO_PANNE[n]=Date.now()+10*60*1000;}
-async function geoFetchJSON(url,ms,ext){
+function geoMarquerPanne(n,min){GEO_PANNE[n]=Date.now()+(min||10)*60*1000;}
+function geoAttendre(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function geoNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();}
+async function geoFetchJSON(url,ms,ext,opts){
   var ctrl=new AbortController();
   var to=setTimeout(function(){try{ctrl.abort();}catch(e){}},ms);
   var onExt=function(){try{ctrl.abort();}catch(e){}};
   if(ext){if(ext.aborted)onExt();else ext.addEventListener('abort',onExt);}
   try{
-    var r=await fetch(url,{signal:ctrl.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    var o=opts||{};o.signal=ctrl.signal;
+    var r=await fetch(url,o);
+    if(!r.ok){var er=new Error('HTTP '+r.status);er.status=r.status;throw er;}
     return await r.json();
   }finally{clearTimeout(to);if(ext)ext.removeEventListener('abort',onExt);}
 }
-/* Renvoie des résultats au format Photon (features) quel que soit le service utilisé */
-async function geoRechercher(q,limit,ext){
-  var services=[
-    {n:'photon',f:async function(){
-      var d=await geoFetchJSON('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit='+limit+'&lang=fr&bbox=2.3,49.4,6.5,51.5',4000,ext);
-      return d.features||[];
-    }},
-    {n:'nominatim',f:async function(){
-      var d=await geoFetchJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&accept-language=fr&limit='+limit+'&viewbox=2.3,51.5,6.5,49.4&bounded=1&q='+encodeURIComponent(q),6000,ext);
-      return (d||[]).map(function(x){
-        var a=x.address||{};
-        var rue=a.road||a.pedestrian||a.footway||'';
-        var nom=x.name&&x.name!==rue?x.name:(rue||x.name||'');
-        return {geometry:{coordinates:[parseFloat(x.lon),parseFloat(x.lat)]},properties:{
-          name:nom,street:rue,housenumber:a.house_number||'',
-          city:a.city||a.town||a.village||a.municipality||'',locality:a.suburb||a.hamlet||'',
-          postcode:a.postcode||'',country:a.country||'',osm_key:x.category||''}};
-      });
-    }}
-  ];
-  var dernierEchec=null;
-  for(var i=0;i<services.length;i++){
-    var s=services[i];
-    if(geoEnPanne(s.n)&&i<services.length-1)continue;
-    try{var res=await s.f();delete GEO_PANNE[s.n];return res;}
-    catch(e){
-      if(ext&&ext.aborted)throw e; /* recherche remplacée par une plus récente */
-      geoMarquerPanne(s.n);dernierEchec=e;
-    }
-  }
-  throw dernierEchec||new Error('Recherche d\'adresse indisponible');
+
+/* --- 1) Lieux intégrés : [libellé, lat, lon, type, mots-clés] --- */
+var LIEUX=[["Aéroport de Charleroi (CRL), Gosselies", 50.46364, 4.46617, "aeroport", "charleroi gosselies crl brussels south airport aeroport"], ["Brussels Airport – Aéroport de Zaventem (BRU)", 50.89837, 4.48249, "aeroport", "zaventem bruxelles brussels national bru airport aeroport"], ["Aéroport de Liège (LGG), Bierset", 50.63821, 5.44095, "aeroport", "liege bierset lgg airport aeroport"], ["Aéroport de Lille-Lesquin (LIL)", 50.5665, 3.10195, "aeroport", "lille lesquin lil airport aeroport"], ["Aéroport Paris-Charles-de-Gaulle (CDG), Roissy", 49.00689, 2.57108, "aeroport", "paris roissy charles de gaulle cdg airport aeroport"], ["Aéroport Paris-Orly (ORY)", 48.73006, 2.36783, "aeroport", "paris orly ory airport aeroport"], ["Aéroport Paris-Beauvais (BVA)", 49.45432, 2.11167, "aeroport", "paris beauvais bva airport aeroport"], ["Aéroport d'Eindhoven (EIN)", 51.4519, 5.37488, "aeroport", "eindhoven ein airport aeroport"], ["Aéroport d'Amsterdam-Schiphol (AMS)", 52.32698, 4.74151, "aeroport", "amsterdam schiphol ams airport aeroport"], ["Aéroport de Luxembourg (LUX), Findel", 49.63479, 6.21625, "aeroport", "luxembourg findel lux airport aeroport"], ["Aéroport de Cologne-Bonn (CGN)", 50.86778, 7.13896, "aeroport", "cologne koln bonn cgn airport aeroport"], ["Aéroport de Düsseldorf (DUS)", 51.28723, 6.76206, "aeroport", "dusseldorf dus airport aeroport"], ["Aéroport d'Ostende (OST)", 51.20031, 2.87393, "aeroport", "ostende oostende ost airport aeroport"], ["Gare de Bruxelles-Midi", 50.83596, 4.33686, "gare", "bruxelles midi zuid gare station eurostar thalys"], ["Gare de Bruxelles-Central", 50.84546, 4.35698, "gare", "bruxelles central centraal gare station"], ["Gare de Bruxelles-Nord", 50.86038, 4.36009, "gare", "bruxelles nord noord gare station"], ["Gare de Charleroi-Central", 50.40473, 4.43878, "gare", "charleroi central sud gare station"], ["Gare de Mons", 50.45412, 3.94174, "gare", "mons bergen gare station"], ["Gare de La Louvière-Sud", 50.46538, 4.1883, "gare", "la louviere sud gare station"], ["Gare de La Louvière-Centre", 50.47819, 4.18055, "gare", "la louviere centre gare station"], ["Gare de Binche", 50.40889, 4.17287, "gare", "binche gare station"], ["Gare de Lille-Europe", 50.63929, 3.07691, "gare", "lille europe gare station"], ["Gare de Paris-Nord", 48.87957, 2.35721, "gare", "paris nord gare station"], ["Gare de Liège-Guillemins", 50.62455, 5.56617, "gare", "liege guillemins gare station"], ["Gare de Namur", 50.4692, 4.86243, "gare", "namur gare station"], ["Carnières", 50.44297, 4.2542, "commune", "7141"], ["Morlanwelz", 50.45507, 4.24254, "commune", "7140"], ["Mont-Sainte-Aldegonde", 50.42939, 4.23407, "commune", "7141"], ["Chapelle-lez-Herlaimont", 50.47131, 4.2805, "commune", "7160"], ["Piéton", 50.43491, 4.28894, "commune", "7160"], ["Godarville", 50.49294, 4.29026, "commune", "7160"], ["La Louvière", 50.47936, 4.18563, "commune", "7100"], ["Haine-Saint-Pierre", 50.4585, 4.20771, "commune", "7100"], ["Haine-Saint-Paul", 50.4638, 4.19626, "commune", "7100"], ["Houdeng-Goegnies", 50.49357, 4.16793, "commune", "7110"], ["Strépy-Bracquegnies", 50.47494, 4.12173, "commune", "7110"], ["Trivières", 50.4532, 4.13794, "commune", "7100"], ["Saint-Vaast", 50.45529, 4.16482, "commune", "7100"], ["Binche", 50.4103, 4.16516, "commune", "7130"], ["Ressaix", 50.42381, 4.19109, "commune", "7134"], ["Leval-Trahegnies", 50.41403, 4.2253, "commune", "7134"], ["Péronnes-lez-Binche", 50.43307, 4.15954, "commune", "7134"], ["Waudrez", 50.4025, 4.14923, "commune", "7131"], ["Mons", 50.45496, 3.95196, "commune", "7000 bergen"], ["Manage", 50.50402, 4.23556, "commune", "7170"], ["La Hestre", 50.47387, 4.23582, "commune", "7170"], ["Fayt-lez-Manage", 50.48982, 4.22825, "commune", "7170"], ["Bois-d'Haine", 50.50234, 4.21569, "commune", "7170"], ["Seneffe", 50.52926, 4.2567, "commune", "7180"], ["Soignies", 50.5792, 4.06856, "commune", "7060 zinnik"], ["Braine-le-Comte", 50.61071, 4.13607, "commune", "7090"], ["Écaussinnes", 50.56084, 4.17048, "commune", "7190"], ["Le Rœulx", 50.50479, 4.09149, "commune", "7070 roeulx"], ["Estinnes", 50.39521, 4.09893, "commune", "7120"], ["Anderlues", 50.40403, 4.2642, "commune", "6150"], ["Fontaine-l'Évêque", 50.4107, 4.32476, "commune", "6140"], ["Courcelles", 50.45747, 4.37601, "commune", "6180"], ["Trazegnies", 50.4633, 4.3231, "commune", "6183"], ["Thuin", 50.33974, 4.28705, "commune", "6530"], ["Lobbes", 50.35393, 4.23866, "commune", "6540"], ["Erquelinnes", 50.30306, 4.15846, "commune", "6560"], ["Beaumont", 50.23552, 4.23831, "commune", "6500"], ["Charleroi", 50.41162, 4.44453, "commune", "6000"], ["Gosselies", 50.47359, 4.44924, "commune", "6041"], ["Jumet", 50.44436, 4.44052, "commune", "6040"], ["Marchienne-au-Pont", 50.40897, 4.40234, "commune", "6030"], ["Frameries", 50.40965, 3.8933, "commune", "7080"], ["Quaregnon", 50.44216, 3.86373, "commune", "7390"], ["Saint-Ghislain", 50.44775, 3.81952, "commune", "7330"], ["Nivelles", 50.59769, 4.32359, "commune", "1400"], ["Bruxelles", 50.84674, 4.35249, "commune", "1000 brussel"], ["Namur", 50.46653, 4.86619, "commune", "5000"], ["Tournai", 50.60565, 3.38782, "commune", "7500"], ["Ath", 50.63113, 3.77695, "commune", "7800"]];
+function lieuxChercher(q,max){
+  var mots=geoNorm(q).split(' ').filter(Boolean);if(!mots.length)return [];
+  var out=[];
+  LIEUX.forEach(function(L){
+    var hay=geoNorm(L[0]+' '+L[4]).split(' ');
+    var ok=mots.every(function(m){return hay.some(function(h){return h.indexOf(m)===0;});});
+    if(ok)out.push({main:L[0],sub:L[3]==='aeroport'?'Aéroport':L[3]==='gare'?'Gare':'Commune (centre)',full:L[0],lat:L[1],lon:L[2],src:'lieu',type:L[3]});
+  });
+  var rang={aeroport:0,gare:1,commune:2};
+  out.forEach(function(it){it.score=geoScore(q,it.main);});
+  out.sort(function(a,b){return (b.score-a.score)||(rang[a.type]-rang[b.type]);});
+  return out.slice(0,max||4);
 }
-/* Renvoie {distance (m), duration (s)} ou null */
-async function routeCalculer(dep,arr){
-  var coords=dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat;
-  var services=[
-    {n:'osrm',f:async function(){var d=await geoFetchJSON('https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=false',6000);
-      if(!d.routes||!d.routes[0])throw new Error('vide');return {distance:d.routes[0].distance,duration:d.routes[0].duration};}},
-    {n:'osrm-de',f:async function(){var d=await geoFetchJSON('https://routing.openstreetmap.de/routed-car/route/v1/driving/'+coords+'?overview=false',6000);
-      if(!d.routes||!d.routes[0])throw new Error('vide');return {distance:d.routes[0].distance,duration:d.routes[0].duration};}},
-    {n:'valhalla',f:async function(){
-      var body={locations:[{lat:dep.lat,lon:dep.lon},{lat:arr.lat,lon:arr.lon}],costing:'auto',units:'kilometers'};
-      var d=await geoFetchJSON('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)),8000);
-      if(!d.trip||!d.trip.summary)throw new Error('vide');return {distance:d.trip.summary.length*1000,duration:d.trip.summary.time};}}
-  ];
-  for(var i=0;i<services.length;i++){
-    var s=services[i];
-    if(geoEnPanne(s.n)&&i<services.length-1)continue;
-    try{var r=await s.f();delete GEO_PANNE[s.n];return r;}catch(e){geoMarquerPanne(s.n);}
-  }
-  return null;
+/* commune reconnue dans un texte libre (« Rue de la Station 5, Carnières ») : dernier recours en panne totale */
+function communeDansTexte(q){
+  /* la commune s'écrit en fin d'adresse : on garde celle trouvée le plus loin dans le texte */
+  var mots=geoNorm(q).split(' ').filter(Boolean),best=null,bestPos=-1,bestLen=0;
+  LIEUX.forEach(function(L){
+    if(L[3]!=='commune')return;
+    var nom=geoNorm(L[0]).split(' '),pos=-1;
+    var ok=nom.every(function(t){for(var i=mots.length-1;i>=0;i--){var m=mots[i];if(m===t||(m.length>=4&&t.indexOf(m)===0)){pos=Math.max(pos,i);return true;}}return false;});
+    var len=nom.join(' ').length;
+    if(ok&&(pos>bestPos||(pos===bestPos&&len>bestLen))){best=L;bestPos=pos;bestLen=len;}
+  });
+  return best?{main:best[0],sub:'Commune (centre) — adresse exacte à confirmer',full:best[0],lat:best[1],lon:best[2],src:'lieu',type:'commune'}:null;
+}
+/* adresses déjà choisies sur cet appareil */
+function recentsLire(){try{return JSON.parse(localStorage.getItem('fm_adr_recentes')||'[]');}catch(e){return [];}}
+function recentsAjouter(it){
+  try{
+    var l=recentsLire().filter(function(x){return geoNorm(x.full)!==geoNorm(it.full);});
+    l.unshift({full:it.full,main:it.main,sub:it.sub,lat:it.lat,lon:it.lon});
+    localStorage.setItem('fm_adr_recentes',JSON.stringify(l.slice(0,8)));
+  }catch(e){}
+}
+function recentsChercher(q){
+  var mots=geoNorm(q).split(' ').filter(Boolean);if(!mots.length)return [];
+  return recentsLire().filter(function(x){var hay=geoNorm(x.full).split(' ');return mots.every(function(m){return hay.some(function(h){return h.indexOf(m)===0;});});})
+    .slice(0,2).map(function(x){return {main:x.main||x.full,sub:'Déjà utilisée',full:x.full,lat:x.lat,lon:x.lon,src:'recent'};});
 }
 
-async function geocodeAdresse(q){
+/* --- 2a) Google --- */
+var gTok={};
+function gCompteur(){try{var k='fm_g_'+new Date().toISOString().slice(0,10);return parseInt(localStorage.getItem(k)||'0',10)||0;}catch(e){return 0;}}
+function gCompter(){try{var k='fm_g_'+new Date().toISOString().slice(0,10);localStorage.setItem(k,String(gCompteur()+1));Object.keys(localStorage).forEach(function(x){if(/^fm_g_\d{4}-/.test(x)&&x!==k)localStorage.removeItem(x);});}catch(e){}}
+function gDispo(){return !!GKEY&&!geoEnPanne('google')&&gCompteur()<G_MAX_APPAREIL;}
+function gJeton(role){if(!gTok[role])gTok[role]=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();return gTok[role];}
+async function gChercher(q,role,ext){
+  gCompter();
   try{
-    var feats=await geoRechercher(q,1);
-    var f=feats&&feats[0];
-    if(!f)return null;
-    return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]};
-  }catch(e){return null;}
+    var j=await geoFetchJSON('https://places.googleapis.com/v1/places:autocomplete',3500,ext,{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKEY},
+      body:JSON.stringify({input:q,languageCode:'fr',sessionToken:gJeton(role),includedRegionCodes:['be','fr','nl','lu','de'],origin:{latitude:BASE_CARN.lat,longitude:BASE_CARN.lon},locationBias:{circle:{center:{latitude:BASE_CARN.lat,longitude:BASE_CARN.lon},radius:30000}}})});
+  }catch(e){
+    if(e.status===403||e.status===429)geoMarquerPanne('google',60);
+    throw e;
+  }
+  return (j.suggestions||[]).filter(function(x){return x.placePrediction;}).slice(0,6).map(function(x){
+    var p=x.placePrediction,sf=p.structuredFormat||{};
+    var main=(sf.mainText&&sf.mainText.text)||p.text.text;
+    var sub=((sf.secondaryText&&sf.secondaryText.text)||'').replace(/, (Belgique|Belgium|België)$/,'');
+    return {main:main,sub:sub,full:p.text.text.replace(/, (Belgique|Belgium|België)$/,''),gid:p.placeId,src:'google',d:p.distanceMeters==null?1e9:p.distanceMeters};
+  }).map(function(it){it.score=geoScore(q,it.full)+(geoNorm(it.main)===geoNorm(q)?2:0);return it;})
+    /* d'abord les adresses qui contiennent tout ce que le client a tapé (ex. sa commune), puis les plus proches de chez nous */
+    .sort(function(a,b){return (b.score-a.score)||(a.d-b.d);});
+}
+/* pertinence : mots tapés retrouvés, + bonus si la frappe apparaît telle quelle (« brussels airport » → Zaventem avant Charleroi) */
+function geoScore(q,txt){
+  var t=geoNorm(txt),nq=geoNorm(q),hay=t.split(' ');
+  var n=nq.split(' ').filter(function(m){return m.length>=2;}).reduce(function(n,m){return n+(hay.some(function(h){return h.indexOf(m)===0;})?1:0);},0);
+  return n+((' '+t).indexOf(' '+nq)!==-1?2:0);
+}
+/* position d'une suggestion Google (fin de session = recherche gratuite) */
+async function gPosition(it,role){
+  try{
+    gCompter();
+    var j=await geoFetchJSON('https://places.googleapis.com/v1/places/'+encodeURIComponent(it.gid)+'?languageCode=fr&sessionToken='+encodeURIComponent(gJeton(role)),4000,null,{headers:{'X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'location,formattedAddress'}});
+    delete gTok[role];
+    if(!j.location)return null;
+    var adr=(j.formattedAddress||it.full).replace(/, (Belgique|Belgium|België)$/,'');
+    /* garder le nom du lieu (ex. « Aéroport de Charleroi ») : il sert à reconnaître les tarifs fixes */
+    var full=geoNorm(adr).indexOf(geoNorm(it.main))===0?adr:it.main+', '+adr;
+    return {lat:j.location.latitude,lon:j.location.longitude,full:full};
+  }catch(e){delete gTok[role];return null;}
+}
+
+/* --- 2b) Photon --- */
+function photonVersItems(feats,q){
+  var num=acNumCalc(q),vus={},out=[];
+  (feats||[]).forEach(function(r){
+    var p=r.properties||{},c=r.geometry&&r.geometry.coordinates;if(!c)return;
+    var rue=p.street||(p.osm_key==='highway'?p.name:'');
+    var numero=p.housenumber||'';
+    if(!numero&&num&&rue)numero=num;
+    var ligne=rue?(rue+(numero?' '+numero:'')):'';
+    var main=[p.name&&p.name!==rue?p.name:null,ligne||null].filter(Boolean).join(', ')||p.name||'';
+    var city=p.city||p.town||p.village||p.locality||'',cp=p.postcode||'',country=p.country||'';
+    var etr=country&&!/^(Belgique|België|Belgium)$/.test(country)?country:'';
+    var sub=[[cp,city].filter(Boolean).join(' '),etr].filter(Boolean).join(', ');
+    var full=[main,sub].filter(Boolean).join(', ');
+    if(!main&&!city)return;if(vus[full])return;vus[full]=1;
+    out.push({main:main||city,sub:main?sub:etr,full:full,lat:c[1],lon:c[0],src:'osm',be:!etr});
+  });
+  /* adresses belges d'abord */
+  out.sort(function(a,b){return (b.be?1:0)-(a.be?1:0);});
+  return out;
+}
+async function photonChercher(q,limit,ext){
+  if(geoEnPanne('photon'))throw new Error('photon en panne');
+  try{
+    var d=await geoFetchJSON('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit='+limit+'&lang=fr&bbox=2.3,49.4,6.5,51.5&lat='+BASE_CARN.lat+'&lon='+BASE_CARN.lon,4000,ext);
+    return photonVersItems(d.features,q).slice(0,6);
+  }catch(e){if(!(ext&&ext.aborted))geoMarquerPanne('photon',5);throw e;}
+}
+/* --- 3) Nominatim (dernier recours, avec un second essai) --- */
+async function nominatimChercher(q,limit,ext){
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&accept-language=fr&limit=10&viewbox=2.3,51.5,6.5,49.4&bounded=1&q='+encodeURIComponent(q);
+  var d;
+  try{d=await geoFetchJSON(url,5000,ext);}
+  catch(e){if(ext&&ext.aborted)throw e;await geoAttendre(1100);d=await geoFetchJSON(url,5000,ext);}
+  var feats=(d||[]).map(function(x){
+    var a=x.address||{};var rue=a.road||a.pedestrian||a.footway||'';
+    return {geometry:{coordinates:[parseFloat(x.lon),parseFloat(x.lat)]},properties:{
+      name:x.name&&x.name!==rue?x.name:(rue||x.name||''),street:rue,housenumber:a.house_number||'',
+      city:a.city||a.town||a.village||a.municipality||'',postcode:a.postcode||'',country:a.country||'',osm_key:x.category||''}};
+  });
+  return photonVersItems(feats,q).slice(0,limit||6);
+}
+
+/* Localiser un texte libre (formulaire de réservation, adresse non choisie dans la liste) */
+async function geocodeAdresse(q){
+  q=String(q||'').trim();if(q.length<3)return null;
+  var nq=geoNorm(q);
+  var lieu=LIEUX.find(function(L){return geoNorm(L[0])===nq;});
+  if(lieu)return {lat:lieu[1],lon:lieu[2]};
+  var rec=recentsLire().find(function(x){return geoNorm(x.full)===nq;});
+  if(rec)return {lat:rec.lat,lon:rec.lon};
+  var essais=[photonChercher(q,3),nominatimChercher(q,3)];
+  try{
+    var it=await Promise.any(essais.map(function(p){return p.then(function(r){if(!r.length)throw new Error('vide');return r[0];});}));
+    return {lat:it.lat,lon:it.lon};
+  }catch(e){}
+  if(gDispo()){
+    try{var g=await gChercher(q,'geocode');if(g[0]){var pos=await gPosition(g[0],'geocode');if(pos)return {lat:pos.lat,lon:pos.lon};}}catch(e){}
+  }
+  var l2=lieuxChercher(q,1)[0]||communeDansTexte(q);
+  return l2?{lat:l2.lat,lon:l2.lon}:null;
+}
+
+/* --- Distances --- */
+var routeCache={};
+async function routeCalculer(dep,arr){
+  var coords=(+dep.lon).toFixed(5)+','+(+dep.lat).toFixed(5)+';'+(+arr.lon).toFixed(5)+','+(+arr.lat).toFixed(5);
+  if(routeCache[coords])return routeCache[coords];
+  function osrm(base){return geoFetchJSON(base+coords+'?overview=false',5000).then(function(d){
+    if(!d.routes||!d.routes[0])throw new Error('vide');return {distance:d.routes[0].distance,duration:d.routes[0].duration};});}
+  var r=null;
+  try{r=await Promise.any([osrm('https://router.project-osrm.org/route/v1/driving/'),osrm('https://routing.openstreetmap.de/routed-car/route/v1/driving/')]);}
+  catch(e){
+    try{
+      var body={locations:[{lat:dep.lat,lon:dep.lon},{lat:arr.lat,lon:arr.lon}],costing:'auto',units:'kilometers'};
+      var d=await geoFetchJSON('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)),8000);
+      if(d.trip&&d.trip.summary)r={distance:d.trip.summary.length*1000,duration:d.trip.summary.time};
+    }catch(e2){}
+  }
+  if(r)routeCache[coords]=r;
+  return r;
 }
 
 async function estimatePriceFallback(depart,arrivee,type,isTalento){
   try{
-    var dep=await geocodeAdresse(depart);
-    var arr=await geocodeAdresse(arrivee);
+    var dc=document.getElementById('calc-depart'),ac=document.getElementById('calc-arrivee');
+    var memes=dc&&ac&&geoNorm(dc.value)===geoNorm(depart)&&geoNorm(ac.value)===geoNorm(arrivee)&&calcCoords.dep&&calcCoords.arr;
+    var pos=memes?[calcCoords.dep,calcCoords.arr]:await Promise.all([geocodeAdresse(depart),geocodeAdresse(arrivee)]);
+    var dep=pos[0],arr=pos[1];
     if(!dep||!arr)return null;
     var rt=await routeCalculer(dep,arr);
     if(!rt)return null;
@@ -1234,82 +1359,125 @@ function checkCapacite(){
 }
 function roundTo(n,r){return Math.ceil(n/r)*r;}
 
-/* Recherche d'adresses du calculateur (service gratuit Photon / OpenStreetMap)
-   - une seule recherche à la fois : la précédente est annulée, une réponse lente ne remplace plus la bonne liste
-   - « Recherche en cours… » visible, délai maximum 12 s puis message clair
-   - le numéro tapé est gardé quand la carte ne connaît que la rue */
-var acSeqCalc={},acCtrlCalc={},acCacheCalc={};
+var acSeqCalc={},acCtrlCalc={},acCacheCalc={},acItemsCalc={};
 function acEscCalc(t){return String(t||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function acNumCalc(q){var m=String(q).match(/(?:^|[\s,])(\d{1,3}[a-zA-Z]?)(?=[\s,]|$)/);return m?m[1]:'';}
 function acMsgCalc(drop,txt){drop.innerHTML='<div class="ac-item-calc" style="pointer-events:none;opacity:0.75"><div class="ac-sub-calc">'+txt+'</div></div>';drop.style.display='block';}
+var AC_ROLES={
+  dep:['calc-depart','ac-calc-dep'],
+  arr:['calc-arrivee','ac-calc-arr'],
+  'dep-ret-jour':['calc-dep-retour-jour','ac-calc-dep-ret-jour'],
+  'dep-ret-diff':['calc-dep-retour-diff','ac-calc-dep-ret-diff'],
+  'arr-ret-diff':['calc-arr-retour-diff','ac-calc-arr-ret-diff'],
+};
+/* Affiche la liste : lieux forts (aéroports, gares) d'abord, puis adresses trouvées, puis communes */
+function acAfficher(role,drop,local,enLigne,etat){
+  if((etat==='panne'||etat==='vide')&&!local.length){var cm=communeDansTexte(drop._q||'');if(cm)local=[cm];}
+  var forts=local.filter(function(x){return x.type==='aeroport'||x.type==='gare'||x.src==='recent';});
+  var faibles=local.filter(function(x){return x.type==='commune';});
+  var vus={},items=[];
+  forts.concat(enLigne||[],faibles).forEach(function(it){var k=geoNorm(it.full);if(vus[k])return;vus[k]=1;items.push(it);});
+  items=items.slice(0,8);
+  acItemsCalc[role]=items;
+  var h='';
+  items.forEach(function(it,i){
+    var ic=it.type==='aeroport'?'✈️ ':it.type==='gare'?'🚆 ':it.src==='recent'?'🕘 ':'';
+    h+='<div class="ac-item-calc" data-role="'+role+'" data-i="'+i+'"><div class="ac-main-calc">'+ic+acEscCalc(it.main)+'</div>'+(it.sub?'<div class="ac-sub-calc">'+acEscCalc(it.sub)+'</div>':'')+'</div>';
+  });
+  if(etat==='cherche')h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.6"><div class="ac-sub-calc">🔎 Recherche des adresses…</div></div>';
+  if(etat==='vide'&&!items.length)h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.75"><div class="ac-sub-calc">Adresse introuvable. Essayez avec la commune (ex. « Rue de Mons, Binche »).</div></div>';
+  if(etat==='panne')h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.85"><div class="ac-sub-calc">'+(items.length?'Votre adresse n\'est pas dans la liste ? ':'')+'Continuez simplement : votre adresse sera localisée au calcul du prix. Ou appelez-nous au <a href="tel:+32471692650" style="pointer-events:auto;color:var(--or)">0471 69 26 50</a>.</div></div>';
+  if(!h){drop.style.display='none';return;}
+  drop.innerHTML=h;drop.style.display='block';
+  drop.querySelectorAll('.ac-item-calc[data-i]').forEach(function(d){
+    d.addEventListener('click',function(){acChoisirCalc(this.dataset.role,parseInt(this.dataset.i,10));});
+  });
+}
+function acReinitRole(role){
+  calcCoords[role]=null;
+  if(role==='dep'||role==='arr'){
+    window._calcKm=null;window._calcDur=null;
+    var info=document.getElementById('calc-dist-info');if(info)info.textContent='';
+  }
+}
 async function acCalc(input,dropId,role){
   var q=input.value.trim(),drop=document.getElementById(dropId);
+  acReinitRole(role); /* l'adresse a changé : l'ancienne position et l'ancienne distance ne valent plus */
   clearTimeout(acTimers[role]);
   if(acCtrlCalc[role]){try{acCtrlCalc[role].abort();}catch(e){}acCtrlCalc[role]=null;}
   if(q.length<3){drop.style.display='none';return;}
   var seq=acSeqCalc[role]=(acSeqCalc[role]||0)+1;
-  acMsgCalc(drop,'🔎 Recherche de l\'adresse…');
+  drop._q=q;
+  var local=recentsChercher(q).concat(lieuxChercher(q,4));
+  var cle=geoNorm(q);
+  if(acCacheCalc[cle]){acAfficher(role,drop,local,acCacheCalc[cle],'');return;}
+  acAfficher(role,drop,local,[],'cherche');
   acTimers[role]=setTimeout(async function(){
-    var url='q:'+q.toLowerCase();
-    var results;
-    try{
-      if(acCacheCalc[url])results=acCacheCalc[url];
-      else{
-        var ctrl=new AbortController();acCtrlCalc[role]=ctrl;
-        results=await geoRechercher(q,6,ctrl.signal);
-        if(results.length)acCacheCalc[url]=results;
-      }
-    }catch(e){
-      if(seq!==acSeqCalc[role])return;
-      acMsgCalc(drop,'⏱️ La recherche d\'adresse ne répond pas. Réessayez, ou appelez-nous : nous vous donnons le prix tout de suite.');return;
+    var ctrl=new AbortController();acCtrlCalc[role]=ctrl;
+    var montre=null; /* source actuellement affichée */
+    function montrer(src,res){
+      if(seq!==acSeqCalc[role]||!res.length)return;
+      if(montre==='google')return;           /* Google affiché : on ne le remplace plus */
+      montre=src;acCacheCalc[cle]=res;
+      acAfficher(role,drop,local,res,'');
     }
-    if(seq!==acSeqCalc[role])return; /* réponse périmée */
-    if(!results.length){acMsgCalc(drop,'Adresse introuvable. Essayez sans le numéro, avec la commune (ex. « Rue de Mons, Binche »).');return;}
-    var num=acNumCalc(q),vus={};
-    drop.innerHTML='';
-    results.forEach(function(r){
-      var p=r.properties,coords=r.geometry.coordinates;
-      var rue=p.street||(p.osm_key==='highway'?p.name:'');
-      var numero=p.housenumber||'';
-      if(!numero&&num&&rue)numero=num;
-      var ligne=rue?(rue+(numero?' '+numero:'')):'';
-      var main=[p.name&&p.name!==rue?p.name:null,ligne||null].filter(Boolean).join(', ')||p.name||'';
-      var city=p.city||p.town||p.village||p.locality||'',cp=p.postcode||'',country=p.country||'';
-      var full=[main,[cp,city].filter(Boolean).join(' '),country&&country!=='Belgique'&&country!=='België'?country:''].filter(Boolean).join(', ');
-      if(!main&&!city)return;if(vus[full])return;vus[full]=1;
-      var div=document.createElement('div');
-      div.className='ac-item-calc';
-      div.innerHTML='<div class="ac-main-calc">'+acEscCalc(main||city)+'</div>'+(city?'<div class="ac-sub-calc">'+acEscCalc([cp,city].filter(Boolean).join(' ')+(country&&country!=='Belgique'?', '+country:''))+'</div>':'');
-      div.dataset.display=full;
-      div.dataset.lat=coords[1];
-      div.dataset.lon=coords[0];
-      div.dataset.role=role;
-      div.addEventListener('click',function(){acSelCalc(this.dataset.role,this);});
-      drop.appendChild(div);
-    });
-    drop.style.display='block';
-  },400);
+    var essais=[],gFini=!gDispo(),photonEnAttente=null;
+    if(!gFini)essais.push(gChercher(q,role,ctrl.signal).then(function(r){gFini=true;montrer('google',r);if(!r.length&&photonEnAttente)montrer('osm',photonEnAttente);return r;},
+      function(e){gFini=true;if(photonEnAttente)montrer('osm',photonEnAttente);throw e;}));
+    if(!geoEnPanne('photon'))essais.push(photonChercher(q,8,ctrl.signal).then(function(r){
+      /* Google répond presque toujours avant : sinon on lui laisse 0,6 s, puis Photon s'affiche */
+      if(montre||gFini)montrer('osm',r);else{photonEnAttente=r;setTimeout(function(){montrer('osm',r);},600);}return r;}));
+    var resultats=await Promise.allSettled(essais);
+    if(seq!==acSeqCalc[role])return;
+    var trouves=resultats.some(function(x){return x.status==='fulfilled'&&x.value.length;});
+    if(trouves)return;
+    var erreurs=resultats.filter(function(x){return x.status==='rejected';}).length;
+    /* les services principaux n'ont rien donné : dernier recours */
+    try{
+      var r=await nominatimChercher(q,6,ctrl.signal);
+      if(seq!==acSeqCalc[role])return;
+      if(r.length){acCacheCalc[cle]=r;acAfficher(role,drop,local,r,'');return;}
+      acAfficher(role,drop,local,[],erreurs===essais.length&&essais.length?'panne':'vide');
+    }catch(e){
+      if(seq!==acSeqCalc[role]||ctrl.signal.aborted)return;
+      acAfficher(role,drop,local,[],'panne');
+    }
+  },250);
 }
-function acSelCalc(role,el){
-  var display=el.getAttribute('data-display');
-  var lat=parseFloat(el.getAttribute('data-lat'));
-  var lon=parseFloat(el.getAttribute('data-lon'));
-  calcCoords[role]={lat:lat,lon:lon};
-  var map={
-    dep:['calc-depart','ac-calc-dep'],
-    arr:['calc-arrivee','ac-calc-arr'],
-    'dep-ret-jour':['calc-dep-retour-jour','ac-calc-dep-ret-jour'],
-    'dep-ret-diff':['calc-dep-retour-diff','ac-calc-dep-ret-diff'],
-    'arr-ret-diff':['calc-arr-retour-diff','ac-calc-arr-ret-diff'],
-  };
-  var m=map[role];
-  if(m){
-    var inp=document.getElementById(m[0]);
-    if(inp)inp.value=display;
-    var drp=document.getElementById(m[1]);
-    if(drp)drp.style.display='none';
+async function acChoisirCalc(role,i){
+  var it=(acItemsCalc[role]||[])[i];if(!it)return;
+  var m=AC_ROLES[role];if(!m)return;
+  var inp=document.getElementById(m[0]),drp=document.getElementById(m[1]);
+  if(drp)drp.style.display='none';
+  acSeqCalc[role]=(acSeqCalc[role]||0)+1; /* annule une recherche encore en cours */
+  if(acCtrlCalc[role]){try{acCtrlCalc[role].abort();}catch(e){}}
+  var full=it.full,lat=it.lat,lon=it.lon;
+  if(inp)inp.value=full;
+  if(it.src==='google'){
+    var pos=await gPosition(it,role);
+    if(pos){lat=pos.lat;lon=pos.lon;full=pos.full;}
+    else{var g=await geocodeAdresse(it.full);if(g){lat=g.lat;lon=g.lon;}}
+    if(inp&&inp.value===it.full)inp.value=full;
   }
+  if(lat==null||lon==null)return; /* sera localisée au calcul du prix */
+  calcCoords[role]={lat:+lat,lon:+lon};
+  recentsAjouter({full:full,main:it.main,sub:it.sub,lat:+lat,lon:+lon});
   if(calcCoords.dep&&calcCoords.arr)calcDistanceAuto();
+}
+/* compatibilité : ancienne fonction de sélection */
+function acSelCalc(role,el){
+  var lat=parseFloat(el.getAttribute('data-lat')),lon=parseFloat(el.getAttribute('data-lon'));
+  acItemsCalc[role]=[{full:el.getAttribute('data-display'),main:el.getAttribute('data-display'),lat:lat,lon:lon,src:'osm'}];
+  acChoisirCalc(role,0);
+}
+/* une adresse tapée sans la choisir dans la liste est localisée automatiquement */
+async function acLocaliserSiBesoin(role){
+  if(calcCoords[role])return calcCoords[role];
+  var m=AC_ROLES[role];var inp=m&&document.getElementById(m[0]);
+  if(!inp||!inp.value.trim())return null;
+  var g=await geocodeAdresse(inp.value);
+  if(g)calcCoords[role]={lat:+g.lat,lon:+g.lon};
+  return calcCoords[role];
 }
 document.addEventListener('click',e=>{
   if(!e.target.closest('.ac-wrap-calc')){
@@ -1324,6 +1492,7 @@ async function calcDistanceAuto(){
   if(info)info.textContent='⏳ Calcul de la distance...';
   try{
     var rt=await routeCalculer(dep,arr);
+    if(calcCoords.dep!==dep||calcCoords.arr!==arr)return; /* adresse changée entre-temps */
     if(rt){
       var km=Math.round(rt.distance/1000);
       var mins=Math.round(rt.duration/60);
@@ -1345,14 +1514,17 @@ function distDepuisBase(pt){
 async function calculerPrix(){
   const btn=document.getElementById('calc-btn'),load=document.getElementById('calc-loading');
   const result=document.getElementById('calc-result');
-  const dep=calcCoords.dep,arr=calcCoords.arr;
-  if(!document.getElementById('calc-depart').value||!document.getElementById('calc-arrivee').value){
+  if(!document.getElementById('calc-depart').value.trim()||!document.getElementById('calc-arrivee').value.trim()){
     alert("Veuillez entrer les adresses de départ et d\'arrivée.");return;
   }
-  if(!dep||!arr){
-    alert("Veuillez sélectionner les adresses dans la liste déroulante.");return;
-  }
   btn.style.display='none';load.style.display='block';
+  /* adresse tapée sans être choisie dans la liste : on la localise automatiquement */
+  const dep=await acLocaliserSiBesoin('dep'),arr=await acLocaliserSiBesoin('arr');
+  if(!dep||!arr){
+    btn.style.display='inline-flex';load.style.display='none';
+    alert("Nous n'avons pas pu situer "+(!dep?"l'adresse de départ":"l'adresse d'arrivée")+".\n\nChoisissez-la dans la liste qui s'affiche pendant la frappe, ou appelez-nous au 0471 69 26 50 : nous vous donnons le prix tout de suite.");
+    return;
+  }
   try{
     let km=window._calcKm;
     if(!km){
