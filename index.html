@@ -1066,13 +1066,81 @@ function fmtDateFR(ds){
   return d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
 
+/* ===== Recherche d'adresse et calcul d'itinéraire AVEC SECOURS AUTOMATIQUE =====
+   Adresses : Photon (Komoot) -> Nominatim (OpenStreetMap)
+   Itinéraire : OSRM -> OSRM FOSSGIS (openstreetmap.de) -> Valhalla (openstreetmap.de)
+   Un service en panne est mis de côté 10 minutes pour que le client n'attende pas à chaque lettre. */
+var GEO_PANNE={};
+function geoEnPanne(n){return GEO_PANNE[n]&&Date.now()<GEO_PANNE[n];}
+function geoMarquerPanne(n){GEO_PANNE[n]=Date.now()+10*60*1000;}
+async function geoFetchJSON(url,ms,ext){
+  var ctrl=new AbortController();
+  var to=setTimeout(function(){try{ctrl.abort();}catch(e){}},ms);
+  var onExt=function(){try{ctrl.abort();}catch(e){}};
+  if(ext){if(ext.aborted)onExt();else ext.addEventListener('abort',onExt);}
+  try{
+    var r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();
+  }finally{clearTimeout(to);if(ext)ext.removeEventListener('abort',onExt);}
+}
+/* Renvoie des résultats au format Photon (features) quel que soit le service utilisé */
+async function geoRechercher(q,limit,ext){
+  var services=[
+    {n:'photon',f:async function(){
+      var d=await geoFetchJSON('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit='+limit+'&lang=fr&bbox=2.3,49.4,6.5,51.5',4000,ext);
+      return d.features||[];
+    }},
+    {n:'nominatim',f:async function(){
+      var d=await geoFetchJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&accept-language=fr&limit='+limit+'&viewbox=2.3,51.5,6.5,49.4&bounded=1&q='+encodeURIComponent(q),6000,ext);
+      return (d||[]).map(function(x){
+        var a=x.address||{};
+        var rue=a.road||a.pedestrian||a.footway||'';
+        var nom=x.name&&x.name!==rue?x.name:(rue||x.name||'');
+        return {geometry:{coordinates:[parseFloat(x.lon),parseFloat(x.lat)]},properties:{
+          name:nom,street:rue,housenumber:a.house_number||'',
+          city:a.city||a.town||a.village||a.municipality||'',locality:a.suburb||a.hamlet||'',
+          postcode:a.postcode||'',country:a.country||'',osm_key:x.category||''}};
+      });
+    }}
+  ];
+  var dernierEchec=null;
+  for(var i=0;i<services.length;i++){
+    var s=services[i];
+    if(geoEnPanne(s.n)&&i<services.length-1)continue;
+    try{var res=await s.f();delete GEO_PANNE[s.n];return res;}
+    catch(e){
+      if(ext&&ext.aborted)throw e; /* recherche remplacée par une plus récente */
+      geoMarquerPanne(s.n);dernierEchec=e;
+    }
+  }
+  throw dernierEchec||new Error('Recherche d\'adresse indisponible');
+}
+/* Renvoie {distance (m), duration (s)} ou null */
+async function routeCalculer(dep,arr){
+  var coords=dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat;
+  var services=[
+    {n:'osrm',f:async function(){var d=await geoFetchJSON('https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=false',6000);
+      if(!d.routes||!d.routes[0])throw new Error('vide');return {distance:d.routes[0].distance,duration:d.routes[0].duration};}},
+    {n:'osrm-de',f:async function(){var d=await geoFetchJSON('https://routing.openstreetmap.de/routed-car/route/v1/driving/'+coords+'?overview=false',6000);
+      if(!d.routes||!d.routes[0])throw new Error('vide');return {distance:d.routes[0].distance,duration:d.routes[0].duration};}},
+    {n:'valhalla',f:async function(){
+      var body={locations:[{lat:dep.lat,lon:dep.lon},{lat:arr.lat,lon:arr.lon}],costing:'auto',units:'kilometers'};
+      var d=await geoFetchJSON('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)),8000);
+      if(!d.trip||!d.trip.summary)throw new Error('vide');return {distance:d.trip.summary.length*1000,duration:d.trip.summary.time};}}
+  ];
+  for(var i=0;i<services.length;i++){
+    var s=services[i];
+    if(geoEnPanne(s.n)&&i<services.length-1)continue;
+    try{var r=await s.f();delete GEO_PANNE[s.n];return r;}catch(e){geoMarquerPanne(s.n);}
+  }
+  return null;
+}
+
 async function geocodeAdresse(q){
   try{
-    var url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=1&lang=fr&bbox=2.3,49.4,6.5,51.5';
-    var ctrl=new AbortController();var to=setTimeout(function(){try{ctrl.abort();}catch(e){}},12000);
-    var resp=await fetch(url,{signal:ctrl.signal});clearTimeout(to);
-    var data=await resp.json();
-    var f=data.features&&data.features[0];
+    var feats=await geoRechercher(q,1);
+    var f=feats&&feats[0];
     if(!f)return null;
     return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]};
   }catch(e){return null;}
@@ -1083,10 +1151,9 @@ async function estimatePriceFallback(depart,arrivee,type,isTalento){
     var dep=await geocodeAdresse(depart);
     var arr=await geocodeAdresse(arrivee);
     if(!dep||!arr)return null;
-    var r=await fetch('https://router.project-osrm.org/route/v1/driving/'+dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat+'?overview=false');
-    var d=await r.json();
-    if(!d.routes||!d.routes[0])return null;
-    var km=Math.round(d.routes[0].distance/1000);
+    var rt=await routeCalculer(dep,arr);
+    if(!rt)return null;
+    var km=Math.round(rt.distance/1000);
     var isAR=(type==='ar');
     var depVal=depart.toLowerCase(),arrVal=arrivee.toLowerCase();
     var isCarnieres=_estCarnieres(depVal);
@@ -1183,15 +1250,14 @@ async function acCalc(input,dropId,role){
   var seq=acSeqCalc[role]=(acSeqCalc[role]||0)+1;
   acMsgCalc(drop,'🔎 Recherche de l\'adresse…');
   acTimers[role]=setTimeout(async function(){
-    var url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lang=fr&bbox=2.3,49.4,6.5,51.5';
+    var url='q:'+q.toLowerCase();
     var results;
     try{
       if(acCacheCalc[url])results=acCacheCalc[url];
       else{
         var ctrl=new AbortController();acCtrlCalc[role]=ctrl;
-        var to=setTimeout(function(){try{ctrl.abort();}catch(e){}},12000);
-        var resp=await fetch(url,{signal:ctrl.signal});clearTimeout(to);
-        var data=await resp.json();results=data.features||[];acCacheCalc[url]=results;
+        results=await geoRechercher(q,6,ctrl.signal);
+        if(results.length)acCacheCalc[url]=results;
       }
     }catch(e){
       if(seq!==acSeqCalc[role])return;
@@ -1257,18 +1323,16 @@ async function calcDistanceAuto(){
   var info=document.getElementById('calc-dist-info');
   if(info)info.textContent='⏳ Calcul de la distance...';
   try{
-    var url='https://router.project-osrm.org/route/v1/driving/'+dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat+'?overview=false';
-    var resp=await fetch(url);
-    var d=await resp.json();
-    if(d.routes&&d.routes[0]){
-      var km=Math.round(d.routes[0].distance/1000);
-      var mins=Math.round(d.routes[0].duration/60);
+    var rt=await routeCalculer(dep,arr);
+    if(rt){
+      var km=Math.round(rt.distance/1000);
+      var mins=Math.round(rt.duration/60);
       var h=Math.floor(mins/60),m=mins%60;
       var durStr=h>0?h+'h'+(m<10?'0':'')+m+' min':m+' min';
       if(info)info.textContent='📍 Distance : '+km+' km · Durée estimée : '+durStr;
       window._calcKm=km;
-      window._calcDur=d.routes[0].duration;
-    }
+      window._calcDur=rt.duration;
+    }else if(info){info.textContent='';}
   }catch(e){if(info)info.textContent='';}
 }
 function distDepuisBase(pt){
@@ -1292,9 +1356,8 @@ async function calculerPrix(){
   try{
     let km=window._calcKm;
     if(!km){
-      const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat+'?overview=false');
-      const d=await r.json();
-      if(d.routes&&d.routes[0]){km=Math.round(d.routes[0].distance/1000);window._calcKm=km;}
+      const rt=await routeCalculer(dep,arr);
+      if(rt){km=Math.round(rt.distance/1000);window._calcKm=km;}
     }
     if(!km){throw new Error('Distance non calculée');}
     if(km>400){
