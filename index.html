@@ -550,7 +550,7 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
           <label>V&#xe9;hicule</label>
           <div class="calc-type-grid" id="calc-veh-chips">
             <button class="calc-type-btn active" data-val="seat">&#x1f697; Berline (1-3 pers.)</button>
-            <button class="calc-type-btn" data-val="talento">&#x1f690; Minivan (+20&#x20ac;, 4-7 pers.)</button>
+            <button class="calc-type-btn" data-val="talento">&#x1f690; Minivan (+15 à 20&#x20ac;, 4-7 pers.)</button>
           </div>
           <input type="hidden" id="calc-veh" value="seat">
           <div id="calc-veh-hint" style="font-size:0.8rem;color:var(--or);margin-top:6px;min-height:18px"></div>
@@ -561,10 +561,10 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             <option value="1" style="color:#f8f4ee;background:#131720">1 passager</option>
             <option value="2" style="color:#f8f4ee;background:#131720">2 passagers</option>
             <option value="3" style="color:#f8f4ee;background:#131720">3 passagers</option>
-            <option value="4" style="color:#f8f4ee;background:#131720">4 passagers — Minivan (+20&#x20ac;)</option>
-            <option value="5" style="color:#f8f4ee;background:#131720">5 passagers — Minivan (+20&#x20ac;)</option>
-            <option value="6" style="color:#f8f4ee;background:#131720">6 passagers — Minivan (+20&#x20ac;)</option>
-            <option value="7" style="color:#f8f4ee;background:#131720">7 passagers — Minivan (+20&#x20ac;)</option>
+            <option value="4" style="color:#f8f4ee;background:#131720">4 passagers — Minivan (+15 à 20&#x20ac;)</option>
+            <option value="5" style="color:#f8f4ee;background:#131720">5 passagers — Minivan (+15 à 20&#x20ac;)</option>
+            <option value="6" style="color:#f8f4ee;background:#131720">6 passagers — Minivan (+15 à 20&#x20ac;)</option>
+            <option value="7" style="color:#f8f4ee;background:#131720">7 passagers — Minivan (+15 à 20&#x20ac;)</option>
           </select>
         </div>
         <div class="calc-field">
@@ -902,10 +902,10 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
               <option value="1">1 passager</option>
               <option value="2">2 passagers</option>
               <option value="3">3 passagers</option>
-              <option value="4">4 passagers — Minivan (+20&#x20ac;)</option>
-              <option value="5">5 passagers — Minivan (+20&#x20ac;)</option>
-              <option value="6">6 passagers — Minivan (+20&#x20ac;)</option>
-              <option value="7">7 passagers — Minivan (+20&#x20ac;)</option>
+              <option value="4">4 passagers — Minivan (+15 à 20&#x20ac;)</option>
+              <option value="5">5 passagers — Minivan (+15 à 20&#x20ac;)</option>
+              <option value="6">6 passagers — Minivan (+15 à 20&#x20ac;)</option>
+              <option value="7">7 passagers — Minivan (+15 à 20&#x20ac;)</option>
             </select>
           </div>
           <div class="fg">
@@ -972,7 +972,7 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
               <select class="fi" name="vehicule_pref" id="f-vehicule-pref">
                 <option value="auto">Automatique selon passagers</option>
                 <option value="berline">Berline — max 3 passagers</option>
-                <option value="minivan">Minivan (+20&#x20ac;) — max 7 passagers</option>
+                <option value="minivan">Minivan (+15 à 20&#x20ac;) — max 7 passagers</option>
               </select>
             </div>
             <div class="fg"><label class="fl" for="f-notes">Notes suppl&#xe9;mentaires</label><textarea class="ft" name="notes" id="f-notes" placeholder="Informations compl&#xe9;mentaires, demandes sp&#xe9;ciales..."></textarea></div>
@@ -1038,7 +1038,7 @@ function toggleMenu(){
 }
 
 // ===== CALCULATEUR =====
-const TARIF_COURT=1.50,TARIF_LONG=1.50,RAYON=30,MIN=60,ARRONDI=5,SUP_CAMION=20;
+const TARIF_COURT=1.50,TARIF_LONG=1.50,RAYON=30,MIN=60,ARRONDI=5,SUP_CAMION=20,SUP_CAMION_CRL=15;
 // Trajet prive local : prise en charge selon l'eloignement du client + 1,50 EUR/km
 const BASE_CARN={lat:50.4361,lon:4.2436};        // Carnieres
 const PC_PROCHE=25,PC_LOIN=40,RAYON_PROCHE=20,RAYON_PRIVE=40;
@@ -1097,7 +1097,9 @@ function _prixSimple(dep,arr,km,isTalento){
     if(plancher-p>=10)p=plancher;
   }
   if(_nivellesZaventem(dep,arr))p=Math.max(p,80);
-  return p+(isTalento?SUP_CAMION:0);
+  /* minivan : 75 EUR au lieu de 80 quand la berline est a 60 EUR vers ou depuis l'aeroport de Charleroi (meme regle dans l'appli) */
+  const crl=p===MIN&&((dep&&_estCRL(dep))||(arr&&_estCRL(arr)));
+  return p+(isTalento?(crl?SUP_CAMION_CRL:SUP_CAMION):0);
 }
 /* Meme prix dans les deux sens : un trajet qui part d'un aeroport est compte comme le trajet
    vers cet aeroport (les km du retour different parfois de 1 a 9 km). */
@@ -1119,7 +1121,7 @@ async function _prixTrajet(dep,arr,km,isTalento){
 /* Prix fixes Carnieres / Morlanwelz <-> aeroports, dans les deux sens (null si non concerne) */
 function _prixFixeCarnieres(depTxt,arrTxt,isTalento){
   const d=String(depTxt||'').toLowerCase(),a=String(arrTxt||'').toLowerCase();
-  if((_estCarnieres(d)&&_estAeroportCharleroi(a))||(_estAeroportCharleroi(d)&&_estCarnieres(a)))return isTalento?80:60;
+  if((_estCarnieres(d)&&_estAeroportCharleroi(a))||(_estAeroportCharleroi(d)&&_estCarnieres(a)))return isTalento?75:60;
   if((_estCarnieres(d)&&_estAeroportZaventem(a))||(_estAeroportZaventem(d)&&_estCarnieres(a)))return isTalento?120:95;
   return null;
 }
@@ -1886,7 +1888,7 @@ async function submitForm(e){
     msg+=nl+'━━━━━━━━━━━━━━━━━━━━━━━'+nl;
     msg+='Tarif estime: '+calcResult.prix+'EUR'+(calcResult.estime?' (estimation auto)':'')+nl;
     msg+='Distance: '+calcResult.km+' km'+nl;
-    msg+='Vehicule: '+(isTalentoGuess?'Minivan (+20EUR)':'Berline');
+    msg+='Vehicule: '+(isTalentoGuess?'Minivan':'Berline');
   }
   // Email via Web3Forms
   var w3fData={
