@@ -2,25 +2,25 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
           <loc>https://facciolinimobility.be/</loc>
-          <lastmod>2026-10-22</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>1.0</priority>
     </url>
     <url>
           <loc>https://facciolinimobility.be/navette-zaventem</loc>
-          <lastmod>2026-10-22</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.9</priority>
     </url>
     <url>
           <loc>https://facciolinimobility.be/navette-charleroi</loc>
-          <lastmod>2026-10-22</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.9</priority>
     </url>
     <url>
           <loc>https://facciolinimobility.be/navette-aeroport-mons</loc>
-          <lastmod>2026-10-18</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.8</priority>
     </url>
@@ -62,13 +62,13 @@
     </url>
     <url>
           <loc>https://facciolinimobility.be/tarifs</loc>
-          <lastmod>2026-10-18</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.9</priority>
     </url>
     <url>
           <loc>https://facciolinimobility.be/a-propos</loc>
-          <lastmod>2026-10-18</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.7</priority>
     </url>
@@ -82,13 +82,13 @@
     </url>
     <url>
           <loc>https://facciolinimobility.be/longue-distance</loc>
-          <lastmod>2026-10-18</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.8</priority>
     </url>
     <url>
           <loc>https://facciolinimobility.be/navette-aeroport-hainaut</loc>
-          <lastmod>2026-10-22</lastmod>
+          <lastmod>2026-12-21</lastmod>
           <changefreq>monthly</changefreq>
           <priority>0.9</priority>
     </url>
@@ -194,5 +194,65 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://facciolinimobility.be/en/airport-transfer"/>
     <xhtml:link rel="alternate" hreflang="fr-BE" href="https://facciolinimobility.be/navette-aeroport-hainaut"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://facciolinimobility.be/navette-aeroport-hainaut"/>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-aeroport-nivelles</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-paris-cdg-orly</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-7-places</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/transfert-aeroport-charleroi-zaventem</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-aeroport-saint-ghislain</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-aeroport-tournai</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-aeroport-ath</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/navette-charleroi-lille</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/parking-train-navette-aeroport-charleroi</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://facciolinimobility.be/en/charleroi-airport-to-brussels</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>
