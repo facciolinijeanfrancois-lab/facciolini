@@ -281,6 +281,26 @@ input[type="date"].fi,input[type="time"].fi{color-scheme:dark;}
 .form-note{font-size:0.78rem;color:var(--gris2);text-align:center;margin-top:8px;}
 .form-success{display:none;text-align:center;padding:20px;}
 .form-success.show{display:block;}
+body.lg section:not(#calculateur):not(#reservation),body.lg .footer-grid{display:none;}
+#langue-choix{margin-bottom:18px;font-size:0.86rem;color:var(--gris);}
+#langue-choix a{color:var(--or2);text-decoration:underline;}
+.f-aide{font-size:0.78rem;color:var(--gris);line-height:1.5;}
+.f-err{font-size:0.82rem;color:#ff9d8a;line-height:1.45;}
+.fi.f-ko{border-color:#ff7a62;}
+.f-trajet{font-size:0.8rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--or2);font-weight:600;border-top:1px solid var(--border);padding-top:16px;margin-top:2px;}
+.f-coche{display:flex;align-items:center;gap:10px;font-size:0.86rem;color:var(--gris);cursor:pointer;padding:4px 0;}
+.f-coche input{width:20px;height:20px;accent-color:#c9a84c;flex-shrink:0;}
+#resa-recap{display:none;}
+#resa-recap.show{display:block;}
+.rc-bloc{border:1px solid var(--border2);border-radius:12px;padding:16px;margin-bottom:12px;}
+.rc-titre{color:var(--or2);font-weight:600;font-size:0.92rem;margin-bottom:10px;}
+.rc-l{display:flex;gap:12px;padding:5px 0;font-size:0.92rem;line-height:1.45;}
+.rc-l span:first-child{color:var(--gris);flex:0 0 106px;}
+.rc-l span:last-child{color:var(--blanc);overflow-wrap:anywhere;min-width:0;}
+.rc-note{background:rgba(240,165,0,0.1);border:1px solid rgba(240,165,0,0.4);border-radius:10px;padding:12px 14px;font-size:0.86rem;line-height:1.5;margin-bottom:12px;color:#f3c766;}
+.rc-modif{width:100%;padding:14px;background:transparent;border:1px solid var(--border2);border-radius:50px;color:var(--or2);font-family:'Inter',sans-serif;font-size:0.92rem;cursor:pointer;margin-top:10px;}
+/* 16 px : en dessous, l'iPhone agrandit la page a chaque champ touche */
+@media(max-width:900px){.fi,.ft,.calc-input{font-size:16px;}}
 
 /* FOOTER */
 footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0 32px;}
@@ -331,6 +351,12 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
 </style>
 </head>
 <body>
+
+<script>
+/* ?lang=nl ou ?lang=en : calculateur et reservation dans la langue du client (reservation-langues.js) */
+window.LANG=(/[?&]lang=(nl|en)\b/.exec(location.search)||[])[1]||'';
+if(LANG)document.body.className+=' lg';
+</script>
 
 <!-- WHATSAPP FLOAT -->
 <a href="https://wa.me/32471692650?text=Bonjour%2C%20je%20souhaite%20r%C3%A9server%20un%20trajet." class="wa-float" title="WhatsApp" aria-label="Contact WhatsApp">💬</a>
@@ -434,8 +460,10 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
         <div class="calc-field" id="calc-sens-field" style="grid-column:1/-1">
           <label>Votre vol</label>
           <div class="calc-type-grid" id="calc-sens-grid">
-            <button type="button" class="calc-type-btn active" data-sens="decollage">&#x2708;&#xfe0f; D&#xe9;collage</button>
-            <button type="button" class="calc-type-btn" data-sens="atterrissage">&#x1f6ec; Atterrissage</button>
+            <button type="button" class="calc-type-btn active" data-sens="decollage">&#x2708;&#xfe0f; Je pars (d&#xe9;collage)</button>
+            <button type="button" class="calc-type-btn" data-sens="atterrissage">&#x1f6ec; Je reviens (atterrissage)</button>
+          </div>
+          <div class="f-aide" id="calc-sens-aide" style="margin-top:8px;display:none">
           </div>
           <input type="hidden" id="calc-sens" value="decollage">
         </div>
@@ -476,13 +504,8 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--or);font-weight:500;margin-bottom:14px">&#x21a9; Retour m&#xea;me jour</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
               <div class="calc-field">
-                <label for="calc-heure-retour-jour">Heure de retour</label>
+                <label for="calc-heure-retour-jour" id="calc-lbl-hrj">Heure de retour</label>
                 <input type="time" class="calc-input" id="calc-heure-retour-jour">
-              </div>
-              <div class="calc-field">
-                <label for="calc-dist-retour-jour">Distance retour (km)</label>
-                <input type="number" class="calc-input" id="calc-dist-retour-jour" placeholder="= aller si vide" min="1" step="1">
-                <div style="font-size:0.72rem;color:var(--gris);margin-top:4px">Vide = m&#xea;me distance qu'&#xe0; l'aller</div>
               </div>
             </div>
             <!-- Adresse retour même jour -->
@@ -513,7 +536,7 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
                 <input type="date" class="calc-input" id="calc-date-retour-diff">
               </div>
               <div class="calc-field">
-                <label for="calc-heure-retour-diff">Heure de retour</label>
+                <label for="calc-heure-retour-diff" id="calc-lbl-hrd">Heure de retour</label>
                 <input type="time" class="calc-input" id="calc-heure-retour-diff">
               </div>
             </div>
@@ -610,7 +633,7 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             </div>
             <div style="display:flex;flex-direction:column;gap:10px">
               <a href="#reservation" class="btn btn-gold" onclick="prefillForm()" style="white-space:nowrap">R&#xe9;server ce trajet &#x2192;</a>
-              <a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa" style="white-space:nowrap">&#x1f4ac; Confirmer sur WhatsApp</a>
+              <a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa" id="calc-wa" onclick="majLienWaCalc()" style="white-space:nowrap">&#x1f4ac; Demander sur WhatsApp</a>
             </div>
           </div>
           <div class="calc-detail" id="calc-detail"></div>
@@ -856,7 +879,8 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
       </div>
 
       <div class="form-wrap">
-        <form id="resa-form" class="form-grid" onsubmit="submitForm(event)">
+        <div id="langue-choix">🌍 <a href="/?lang=en#reservation" lang="en">Book in English</a> · <a href="/?lang=nl#reservation" lang="nl">Reserveren in het Nederlands</a></div>
+        <form id="resa-form" class="form-grid" onsubmit="verifierDemande(event)">
           <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="f-site-web">Ne pas remplir</label><input type="text" name="site_web" id="f-site-web" tabindex="-1" autocomplete="off"></div>
           <div class="form-row">
             <div class="fg"><label class="fl" for="f-prenom">Prénom *</label><input type="text" class="fi" name="prenom" id="f-prenom" placeholder="Marie" required></div>
@@ -867,35 +891,44 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             <div class="fg"><label class="fl" for="f-email">Email</label><input type="email" class="fi" name="email" id="f-email" placeholder="marie@email.com"></div>
           </div>
           <div class="fg">
-            <label class="fl">Type de course</label>
+            <label class="fl">Combien de trajets ?</label>
             <div class="form-type-row" id="form-type-row">
-              <button type="button" class="form-type-btn active" data-val="aller">&#x2192; Aller simple</button>
-              <button type="button" class="form-type-btn" data-val="ar">&#x21c4; Aller-retour</button>
+              <button type="button" class="form-type-btn active" data-val="aller">&#x2192; Un seul trajet</button>
+              <button type="button" class="form-type-btn" data-val="ar">&#x21c4; Aller-retour (2 trajets)</button>
             </div>
             <input type="hidden" name="type" id="f-type" value="aller">
           </div>
           <div class="fg">
-            <label class="fl">Votre vol</label>
-            <div class="form-type-row" id="form-sens-row">
-              <button type="button" class="form-type-btn active" data-val="decollage">&#x2708;&#xfe0f; D&#xe9;collage</button>
-              <button type="button" class="form-type-btn" data-val="atterrissage">&#x1f6ec; Atterrissage</button>
+            <label class="fl" id="f-sens-label">Votre trajet</label>
+            <div class="form-type-row" id="form-sens-row" style="flex-wrap:wrap">
+              <button type="button" class="form-type-btn active" data-val="decollage">&#x2708;&#xfe0f; Vers l'a&#xe9;roport</button>
+              <button type="button" class="form-type-btn" data-val="atterrissage">&#x1f6ec; Depuis l'a&#xe9;roport</button>
+              <button type="button" class="form-type-btn" data-val="prive">&#x1f697; Sans avion</button>
             </div>
             <input type="hidden" name="sens" id="f-sens" value="decollage">
-            <span id="f-sens-hint" style="display:none;font-size:0.78rem;color:var(--gris);margin-top:6px">Indiquez l'heure d'atterrissage pr&#xe9;vue&#xa0;: nous suivons votre vol et vous attendons &#xe0; la sortie.</span>
+            <span id="f-sens-hint" class="f-aide"></span>
           </div>
-          <div class="fg"><label class="fl" for="f-depart">Adresse de départ *</label><input type="text" class="fi" name="depart" id="f-depart" placeholder="Votre adresse..." required></div>
-          <div class="fg"><label class="fl" for="f-arrivee">Adresse d'arrivée *</label><input type="text" class="fi" name="arrivee" id="f-arrivee" placeholder="Aéroport, gare..." required></div>
+          <div class="f-trajet" id="f-trajet1" style="display:none"></div>
+          <div class="fg"><label class="fl" for="f-depart" id="f-depart-label">Adresse de départ *</label>
+            <div class="ac-wrap-calc"><input type="text" class="fi" name="depart" id="f-depart" placeholder="Rue, numéro et commune" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-dep"></div></div>
+          </div>
+          <div class="fg"><label class="fl" for="f-arrivee" id="f-arrivee-label">Adresse d'arrivée *</label>
+            <div class="ac-wrap-calc"><input type="text" class="fi" name="arrivee" id="f-arrivee" placeholder="Aéroport" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-arr"></div></div>
+            <span class="f-aide">Tapez puis choisissez votre adresse dans la liste. Sinon, écrivez bien la commune.</span>
+          </div>
           <div class="form-row">
-            <div class="fg"><label class="fl" for="f-date">Date *</label><input type="date" class="fi" name="date" id="f-date" required></div>
+            <div class="fg"><label class="fl" for="f-date" id="f-date-label">Date *</label><input type="date" class="fi" name="date" id="f-date" required></div>
             <div class="fg"><label class="fl" for="f-heure" id="f-heure-label">Heure de d&#xe9;collage *</label><input type="time" class="fi" name="heure" id="f-heure" required></div>
           </div>
           <div class="fg" id="f-vol-bloc" style="display:none"><label class="fl" for="f-vol">Num&#xe9;ro de vol</label><input type="text" class="fi" name="vol" id="f-vol" placeholder="Ex: FR1234 &#x2014; pour suivre un &#xe9;ventuel retard" style="text-transform:uppercase"></div>
           <div id="f-retour-bloc" style="display:none">
+            <div class="f-trajet" id="f-trajet2" style="margin-bottom:14px"></div>
             <div class="form-row" style="margin-top:0">
-              <div class="fg"><label class="fl" for="f-date-retour">Date retour</label><input type="date" class="fi" name="date_retour" id="f-date-retour"></div>
-              <div class="fg"><label class="fl" for="f-heure-retour">Heure retour</label><input type="time" class="fi" name="heure_retour" id="f-heure-retour"></div>
+              <div class="fg"><label class="fl" for="f-date-retour" id="f-date-retour-label">Date retour *</label><input type="date" class="fi" name="date_retour" id="f-date-retour"></div>
+              <div class="fg"><label class="fl" for="f-heure-retour" id="f-heure-retour-label">Heure retour *</label><input type="time" class="fi" name="heure_retour" id="f-heure-retour"></div>
             </div>
-            <div class="fg"><label class="fl" for="f-vol-retour">Num&#xe9;ro de vol retour</label><input type="text" class="fi" name="vol_retour" id="f-vol-retour" placeholder="Ex: SN3725" style="text-transform:uppercase"></div>
+            <label class="f-coche"><input type="checkbox" id="f-retour-inconnu"> Je ne connais pas encore l'heure de ce trajet</label>
+            <div class="fg" id="f-vol-retour-bloc" style="margin-top:10px"><label class="fl" for="f-vol-retour">Num&#xe9;ro de vol (2e trajet)</label><input type="text" class="fi" name="vol_retour" id="f-vol-retour" placeholder="Ex: SN3725" style="text-transform:uppercase"></div>
           </div>
           <div class="fg"><label class="fl" for="f-passagers">Passagers *</label>
             <select class="fi" name="passagers" id="f-passagers" required>
@@ -978,9 +1011,10 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
             <div class="fg"><label class="fl" for="f-notes">Notes suppl&#xe9;mentaires</label><textarea class="ft" name="notes" id="f-notes" placeholder="Informations compl&#xe9;mentaires, demandes sp&#xe9;ciales..."></textarea></div>
           </div>
           </div>
-          <button type="submit" class="form-submit" id="resa-submit-btn">Envoyer ma demande de réservation →</button>
-          <p class="form-note">Nous vous recontactons dès que possible par téléphone ou WhatsApp pour confirmer la disponibilité et votre réservation au tarif indiqué.</p>
+          <button type="submit" class="form-submit" id="resa-submit-btn">Vérifier ma demande →</button>
+          <p class="form-note">Vous verrez un résumé avant l'envoi. Nous vous recontactons dès que possible par téléphone ou WhatsApp pour confirmer la disponibilité et votre réservation au tarif indiqué.</p>
         </form>
+        <div id="resa-recap" aria-live="polite"></div>
         <div class="form-success" id="form-success">
           <div style="font-size:3rem;margin-bottom:16px">✅</div>
           <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;margin-bottom:12px">Demande envoyée !</h3>
@@ -1145,6 +1179,11 @@ async function _retourDifferent(type,dep,arr){
   return {dep:d,arr:a,km:km,depTxt:tD||val('calc-arrivee'),arrTxt:tA||val('calc-depart'),texte:(tD||val('calc-arrivee'))+' → '+(tA||val('calc-depart'))};
 }
 
+/* date affichee au client, dans sa langue ; les mails restent en francais */
+function fmtDateClient(ds){
+  if(!window.LANG||!ds)return fmtDateFR(ds);
+  return new Date(ds+'T00:00:00').toLocaleDateString(LANG==='nl'?'nl-BE':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
 function fmtDateFR(ds){
   if(!ds)return '';
   var d=new Date(ds+'T00:00:00');
@@ -1191,7 +1230,7 @@ function lieuxChercher(q,max){
   var mots=geoNorm(q).split(' ').filter(Boolean);if(!mots.length)return [];
   var out=[];
   LIEUX.forEach(function(L){
-    var hay=geoNorm(L[0]+' '+L[4]).split(' ');
+    var hay=geoNorm(L[0]+' '+L[4]+(L[3]==='aeroport'?' luchthaven airport brussel':L[3]==='gare'?' station':'').replace(/ brussel$/,/zaventem/.test(L[4])?' brussel':'')).split(' ');
     var ok=mots.every(function(m){return hay.some(function(h){return h.indexOf(m)===0;});});
     if(ok)out.push({main:L[0],sub:L[3]==='aeroport'?'Aéroport':L[3]==='gare'?'Gare':'Commune (centre)',full:L[0],lat:L[1],lon:L[2],src:'lieu',type:L[3]});
   });
@@ -1323,9 +1362,11 @@ async function geocodeAdresse(q){
   if(lieu)return {lat:lieu[1],lon:lieu[2]};
   var rec=recentsLire().find(function(x){return geoNorm(x.full)===nq;});
   if(rec)return {lat:rec.lat,lon:rec.lon};
-  var essais=[photonChercher(q,3),nominatimChercher(q,3)];
+  var essais=[photonChercher(q,10),nominatimChercher(q,6)];
   try{
-    var it=await Promise.any(essais.map(function(p){return p.then(function(r){if(!r.length)throw new Error('vide');return r[0];});}));
+    var it=await Promise.any(essais.map(function(p){return p.then(function(r){if(!r.length)throw new Error('vide');
+      /* la meilleure correspondance avec le texte (dont la commune), pas simplement la premiere */
+      return r.map(function(x,i){return {x:x,n:geoScore(q,x.full),i:i};}).sort(function(a,b){return (b.n-a.n)||(a.i-b.i);})[0].x;});}));
     return {lat:it.lat,lon:it.lon};
   }catch(e){}
   if(gDispo()){
@@ -1355,11 +1396,11 @@ async function routeCalculer(dep,arr){
   return r;
 }
 
-async function estimatePriceFallback(depart,arrivee,type,isTalento){
+async function estimatePriceFallback(depart,arrivee,type,isTalento,prive){
   try{
     var dc=document.getElementById('calc-depart'),ac=document.getElementById('calc-arrivee');
     var memes=dc&&ac&&geoNorm(dc.value)===geoNorm(depart)&&geoNorm(ac.value)===geoNorm(arrivee)&&calcCoords.dep&&calcCoords.arr;
-    var pos=memes?[calcCoords.dep,calcCoords.arr]:await Promise.all([geocodeAdresse(depart),geocodeAdresse(arrivee)]);
+    var pos=memes?[calcCoords.dep,calcCoords.arr]:await Promise.all([calcCoords['f-dep']||geocodeAdresse(depart),calcCoords['f-arr']||geocodeAdresse(arrivee)]);
     var dep=_calerAeroport(pos[0],depart),arr=_calerAeroport(pos[1],arrivee);
     if(!dep||!arr)return null;
     var rt=await routeCalculer(dep,arr);
@@ -1367,7 +1408,13 @@ async function estimatePriceFallback(depart,arrivee,type,isTalento){
     var km=Math.round(rt.distance/1000);
     var isAR=(type==='ar');
     var depVal=depart.toLowerCase(),arrVal=arrivee.toLowerCase();
-    var prix=_prixFixeCarnieres(depVal,arrVal,isTalento);
+    var prix=null;
+    if(prive){
+      /* memes regles que le calculateur pour un trajet prive */
+      var dBase=distDepuisBase(dep)||0,loin=dBase>RAYON_PROCHE;
+      if(dBase>RAYON_PRIVE)return {prix:0,km:km,dur:rt.duration||0,estime:true};
+      prix=Math.max(loin?MIN_PRIVE_LOIN:MIN_PRIVE_PROCHE,roundTo((loin?PC_LOIN:PC_PROCHE)+km*TARIF_COURT,ARRONDI))+(isTalento?SUP_CAMION:0);
+    }else prix=_prixFixeCarnieres(depVal,arrVal,isTalento);
     if(prix===null)prix=await _prixTrajet(dep,arr,km,isTalento);
     if(isAR)prix*=2;
     return {prix:prix,km:km,dur:rt.duration||0,estime:true};
@@ -1387,6 +1434,14 @@ function setCalcType(v){
   if(bD)bD.style.display=v==='ar-diff'?'block':'none';
 }
 
+/* un choix a change : un ancien prix ne doit pas rester affiche */
+function calcPrixPerime(recalculer){
+  var r=document.getElementById('calc-result');
+  var vu=r&&r.classList.contains('show');
+  if(r)r.classList.remove('show');
+  window._calcResult=null;
+  if(vu&&recalculer)calculerPrix(true);
+}
 function setCalcVeh(v){
   document.getElementById('calc-veh').value=v;
   document.querySelectorAll('#calc-veh-chips .calc-type-btn').forEach(b=>{
@@ -1423,7 +1478,7 @@ function checkCapacite(){
     if(bagHint){bagHint.textContent='';bagHint.style.color='';}
   } else {
     // Revenir en Berline automatiquement si plus nécessaire
-    setCalcVeh('seat');
+    setCalcVeh(window._vehManuel==='talento'?'talento':'seat');
     if(hint){hint.textContent='';hint.style.color='';}
     if(bagHint){
       bagHint.textContent=msgBag;
@@ -1437,7 +1492,10 @@ var acSeqCalc={},acCtrlCalc={},acCacheCalc={},acItemsCalc={};
 function acEscCalc(t){return String(t||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function acNumCalc(q){var m=String(q).match(/(?:^|[\s,])(\d{1,3}[a-zA-Z]?)(?=[\s,]|$)/);return m?m[1]:'';}
 function acMsgCalc(drop,txt){drop.innerHTML='<div class="ac-item-calc" style="pointer-events:none;opacity:0.75"><div class="ac-sub-calc">'+txt+'</div></div>';drop.style.display='block';}
+var adrChoisie={}; /* adresses reellement choisies dans la liste */
 var AC_ROLES={
+  'f-dep':['f-depart','ac-f-dep'],
+  'f-arr':['f-arrivee','ac-f-arr'],
   dep:['calc-depart','ac-calc-dep'],
   arr:['calc-arrivee','ac-calc-arr'],
   'dep-ret-jour':['calc-dep-retour-jour','ac-calc-dep-ret-jour'],
@@ -1468,7 +1526,8 @@ function acAfficher(role,drop,local,enLigne,etat){
   });
 }
 function acReinitRole(role){
-  calcCoords[role]=null;
+  calcCoords[role]=null;adrChoisie[role]='';
+  if(role.indexOf('f-')!==0)calcPrixPerime(false);
   if(role==='dep'||role==='arr'){
     window._calcKm=null;window._calcDur=null;
     var info=document.getElementById('calc-dist-info');if(info)info.textContent='';
@@ -1526,17 +1585,17 @@ async function acChoisirCalc(role,i){
   acSeqCalc[role]=(acSeqCalc[role]||0)+1; /* annule une recherche encore en cours */
   if(acCtrlCalc[role]){try{acCtrlCalc[role].abort();}catch(e){}}
   var full=it.full,lat=it.lat,lon=it.lon;
-  if(inp)inp.value=full;
+  if(inp){inp.value=full;adrChoisie[role]=full;if(role.indexOf('f-')===0)effacerErreur(inp);}
   if(it.src==='google'){
     var pos=await gPosition(it,role);
     if(pos){lat=pos.lat;lon=pos.lon;full=pos.full;}
     else{var g=await geocodeAdresse(it.full);if(g){lat=g.lat;lon=g.lon;}}
-    if(inp&&inp.value===it.full)inp.value=full;
+    if(inp&&inp.value===it.full){inp.value=full;adrChoisie[role]=full;}
   }
   if(lat==null||lon==null)return; /* sera localisée au calcul du prix */
   calcCoords[role]=_calerAeroport({lat:+lat,lon:+lon},full);
   recentsAjouter({full:full,main:it.main,sub:it.sub,lat:+lat,lon:+lon});
-  if(calcCoords.dep&&calcCoords.arr)calcDistanceAuto();
+  if(role.indexOf('f-')!==0&&calcCoords.dep&&calcCoords.arr)calcDistanceAuto();
 }
 /* compatibilité : ancienne fonction de sélection */
 function acSelCalc(role,el){
@@ -1585,12 +1644,14 @@ function distDepuisBase(pt){
   return Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*1.25); // x1,25 = correction route
 }
 
-async function calculerPrix(){
+async function calculerPrix(sansDefiler){
   const btn=document.getElementById('calc-btn'),load=document.getElementById('calc-loading');
   const result=document.getElementById('calc-result');
   if(!document.getElementById('calc-depart').value.trim()||!document.getElementById('calc-arrivee').value.trim()){
     alert("Veuillez entrer les adresses de départ et d\'arrivée.");return;
   }
+  const oubli=(!calcCoords.dep&&adresseIncomplete(document.getElementById('calc-depart').value))||(!calcCoords.arr&&adresseIncomplete(document.getElementById('calc-arrivee').value));
+  if(oubli){alert(oubli+"\n\nPlusieurs communes ont des rues du même nom : sans la commune, le prix serait faux.");return;}
   btn.style.display='none';load.style.display='block';
   /* adresse tapée sans être choisie dans la liste : on la localise automatiquement */
   const dep=await acLocaliserSiBesoin('dep'),arr=await acLocaliserSiBesoin('arr');
@@ -1677,9 +1738,6 @@ async function calculerPrix(){
       document.getElementById('calc-price-label').textContent=typeLabel+' · Prix fixe TTC';
       document.getElementById('calc-detail').innerHTML=detail;
     }
-    const heureRetourJour=document.getElementById('calc-heure-retour')?.value||'';
-    const dateRetourDiff=document.getElementById('calc-date-retour')?.value||'';
-    const heureRetourDiff=document.getElementById('calc-heure-retour-diff')?.value||'';
     window._calcResult={prix,type,km,dur:window._calcDur||0,
       dep:document.getElementById('calc-depart').value,
       arr:document.getElementById('calc-arrivee').value,
@@ -1690,10 +1748,9 @@ async function calculerPrix(){
       bagagesGrandes:document.getElementById('calc-bagages-grandes')?.value||'0',
       bagagesPetites:document.getElementById('calc-bagages-petites')?.value||'0',
       veh:veh,
-      retourTexte:retour?retour.texte:'',
-      heureRetourJour,dateRetourDiff,heureRetourDiff};
+      retourTexte:retour?retour.texte:''};
     result.classList.add('show');
-    result.scrollIntoView({behavior:'smooth',block:'center'});
+    if(!sansDefiler)result.scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){
     alert("Impossible de calculer la distance. Vérifiez les adresses ou contactez-nous au 0471 69 26 50.");
   }
@@ -1703,12 +1760,19 @@ async function calculerPrix(){
 function prefillForm(){
   if(!window._calcResult)return;
   var r=window._calcResult;
+  var lu=function(id){var e=document.getElementById(id);return e?e.value:'';};
+  /* valeurs relues maintenant : le client a pu les remplir apres le calcul */
+  r.dateAller=lu('calc-date-aller');r.heureAller=lu('calc-heure-aller');
+  r.sens=lu('calc-service')==='prive'?'prive':(lu('calc-sens')||'decollage');
+  r.heureRetourJour=lu('calc-heure-retour-jour');r.dateRetourDiff=lu('calc-date-retour-diff');r.heureRetourDiff=lu('calc-heure-retour-diff');
+  ['dep','arr'].forEach(function(x){calcCoords['f-'+x]=calcCoords[x];adrChoisie['f-'+x]=adrChoisie[x]||'';});
+  retourAuFormulaire(true);
   // Pré-remplir adresses
   var fd=document.getElementById('f-depart');if(fd)fd.value=r.dep;
   var fa=document.getElementById('f-arrivee');if(fa)fa.value=r.arr;
-  var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller||dateLocaleISO(0);
-  var fh=document.getElementById('f-heure');if(fh&&r.heureAller)fh.value=r.heureAller;
-  if(r.sens)setFormSens(r.sens);
+  var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller;
+  var fh=document.getElementById('f-heure');if(fh)fh.value=r.heureAller;
+  setFormSens(r.sens);
   var fp=document.getElementById('f-passagers');if(fp&&r.passagers)fp.value=r.passagers;
   var fbg=document.getElementById('f-bagages-grandes');if(fbg&&r.bagagesGrandes)fbg.value=r.bagagesGrandes;
   var fbp=document.getElementById('f-bagages-petites');if(fbp&&r.bagagesPetites)fbp.value=r.bagagesPetites;
@@ -1724,21 +1788,14 @@ function prefillForm(){
     var optIcon=document.getElementById('toggle-options-icon');
     if(optBox){optBox.style.display='block';if(optIcon)optIcon.innerHTML='&#x25b4;';}
   }
-  // Pré-remplir type de course
-  if(r.type==='ar-jour'||r.type==='ar-diff'){
-    var arBtn=document.querySelector('#form-type-row .form-type-btn[data-val="ar"]');
-    if(arBtn)setFormType('ar',arBtn);
-    if(r.type==='ar-diff'&&r.dateRetourDiff){
-      var fdr=document.getElementById('f-date-retour');if(fdr)fdr.value=r.dateRetourDiff;
-      var fhr=document.getElementById('f-heure-retour');if(fhr)fhr.value=r.heureRetourDiff;
-    }else if(r.type==='ar-jour'&&r.heureRetourJour){
-      var fdr2=document.getElementById('f-date-retour');if(fdr2)fdr2.value=r.dateAller||fd2.value;
-      var fhr2=document.getElementById('f-heure-retour');if(fhr2)fhr2.value=r.heureRetourJour;
-    }
+  // Pré-remplir type de course et 2e trajet
+  setFormType(r.type==='aller'?'aller':'ar');
+  if(r.type!=='aller'){
+    document.getElementById('f-date-retour').value=r.type==='ar-jour'?r.dateAller:r.dateRetourDiff;
+    document.getElementById('f-heure-retour').value=r.type==='ar-jour'?r.heureRetourJour:r.heureRetourDiff;
   }
-  // Scroller vers le formulaire
-  var section=document.getElementById('reservation');
-  if(section)section.scrollIntoView({behavior:'smooth',block:'start'});
+  // Aller droit au formulaire (et pas aux numeros de contact)
+  setTimeout(function(){defilerVers(document.querySelector('#reservation .form-wrap'));},60);
 }
 
 // ===== FORMULAIRE =====
@@ -1749,66 +1806,221 @@ function toggleOptionsForm(){
   box.style.display=isHidden?'block':'none';
   icon.innerHTML=isHidden?'&#x25b4;':'&#x25be;';
 }
-function setFormType(v,btn){
+function setFormType(v){
   document.getElementById('f-type').value=v;
-  document.querySelectorAll('#form-type-row .form-type-btn').forEach(function(b){
-    b.classList.toggle('active', b.dataset.val===v);
-  });
+  document.querySelectorAll('#form-type-row .form-type-btn').forEach(function(b){b.classList.toggle('active', b.dataset.val===v);});
   document.getElementById('f-retour-bloc').style.display=v==='ar'?'block':'none';
-  var fdr=document.getElementById('f-date-retour');if(fdr)fdr.required=(v==='ar');
+  majLibellesFormulaire();
+}
+function setFormSens(v){
+  if(v!=='atterrissage'&&v!=='prive')v='decollage';
+  document.getElementById('f-sens').value=v;
+  document.querySelectorAll('#form-sens-row .form-type-btn').forEach(function(b){b.classList.toggle('active', b.dataset.val===v);});
+  majLibellesFormulaire();
+}
+/* chaque question dit exactement ce qu'on attend, selon le sens et le nombre de trajets */
+var LIBELLES={
+  decollage:{t1:"Vers l'aéroport",t2:"Retour de l'aéroport",dep:'Où venons-nous vous chercher ? *',arr:"Aéroport de destination *",phD:'Rue, numéro et commune',phA:'Ex : Aéroport de Charleroi',d:'Date du départ *',h:'Heure de décollage *',d2:'Date du retour *',h2:"Heure d'atterrissage au retour *"},
+  atterrissage:{t1:"De l'aéroport à votre adresse",t2:"Vers l'aéroport",dep:'À quel aéroport atterrissez-vous ? *',arr:'Où vous déposons-nous ? *',phD:'Ex : Aéroport de Charleroi',phA:'Rue, numéro et commune',d:"Date d'atterrissage *",h:"Heure d'atterrissage *",d2:'Date de votre départ *',h2:'Heure de décollage *'},
+  prive:{t1:'Aller',t2:'Retour',dep:'Adresse de départ *',arr:"Adresse d'arrivée *",phD:'Rue, numéro et commune',phA:'Rue, numéro et commune',d:'Date *',h:'Heure de prise en charge *',d2:'Date du retour *',h2:'Heure de prise en charge au retour *'}
+};
+function majLibellesFormulaire(){
+  var g=function(id){return document.getElementById(id);};
+  var sens=g('f-sens').value,ar=g('f-type').value==='ar',L=LIBELLES[sens];
+  g('f-sens-label').textContent=ar?'Votre premier trajet':'Votre trajet';
+  g('f-trajet1').style.display=ar?'block':'none';
+  g('f-trajet1').textContent='Trajet 1 : '+L.t1;g('f-trajet2').textContent='Trajet 2 : '+L.t2;
+  g('f-depart-label').textContent=L.dep;g('f-arrivee-label').textContent=L.arr;
+  g('f-depart').placeholder=L.phD;g('f-arrivee').placeholder=L.phA;
+  g('f-date-label').textContent=L.d;g('f-heure-label').textContent=L.h;
+  g('f-date-retour-label').textContent=L.d2;g('f-heure-retour-label').textContent=L.h2;
+  g('f-marge-bloc').style.display=sens==='decollage'?'':'none';
+  g('f-vol-bloc').style.display=sens==='atterrissage'?'':'none';
+  g('f-vol-retour-bloc').style.display=sens==='prive'?'none':'';
+  var hint=g('f-sens-hint');
+  hint.textContent=sens==='atterrissage'
+    ?(ar?"Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport plus tard. Vous voulez seulement rentrer chez vous ? Choisissez « Un seul trajet ».":"Nous venons vous chercher à l'aéroport : nous suivons votre vol et vous attendons à la sortie.")
+    :sens==='prive'?'Gare, restaurant, hôpital, rendez-vous… sans vol à prendre.'
+    :(ar?"Nous vous conduisons à l'aéroport, puis nous venons vous rechercher à votre retour.":"Nous vous conduisons à l'aéroport pour votre départ.");
+}
+function defilerVers(el){if(!el)return;window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-90),behavior:'instant'});}
+
+/* Commune oubliee ? Renvoie la phrase a montrer au client, ou '' si l'adresse est utilisable */
+function adresseIncomplete(txt){
+  var t=String(txt||'').trim(),n=geoNorm(t);
+  if(!n)return 'Indiquez une adresse.';
+  if(/^(l )?(aeroport|airport|luchthaven)( de)?$/.test(n))return "Quel aéroport ? Écrivez par exemple « Aéroport de Charleroi ».";
+  var msg='Il manque la commune. Choisissez votre adresse dans la liste, ou ajoutez la commune à la fin (ex. « '+t.replace(/[,\s]+$/,'')+', Binche »).';
+  if(LIEUX.some(function(L){return geoNorm(L[0])===n;}))return '';
+  if(/(^|\D)[1-9]\d{3}(\D|$)/.test(t))return ''; /* code postal */
+  var u=n.replace(/\b\d{1,2} (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/g,'date');
+  var voie=/\b(rue|chaussee|avenue|av|route|chemin|boulevard|bd|place|allee|dreve|clos|square|impasse|sentier|ruelle|quai|cite|residence|domaine|grand place|grand rue|grand route|[a-z]+(?:straat|laan|steenweg|plein|dreef))\b/;
+  var aVoie=voie.test(u),aNum=/\d/.test(u),reste;
+  if(!aVoie&&!aNum)return ''; /* commune, gare, hotel... */
+  if(aVoie&&/,/.test(t)){
+    /* « Rue X, 12, Binche » : un morceau sans numero ni nom de rue suffit */
+    reste=t.split(',').map(geoNorm).filter(function(p){return !voie.test(p);}).join(' ');
+    if(aNum&&!/\d/.test(reste)&&!/[a-z]{3}/.test(reste))reste+=' '+u.replace(/^.*?\d+\s?[a-z]?\b/,'');
+  }else if(aNum&&/\d.*[a-z]{3}/.test(u)&&!/^\d/.test(u)){reste=u.replace(/^\D*\d+\s?[a-z]?\b/,'');}
+  else if(/^\d/.test(u)&&!aVoie){reste=u.replace(/^\d+\s?[a-z]?\b/,'');}
+  else reste='';
+  reste=reste.replace(/\b(bte|boite|bt|bus|etage|appartement|appart|apt|belgique|belgium|belgie|date)\b/g,' ').replace(/\b[a-z]?\d+[a-z]?\b/g,' ');
+  return /[a-z]{2}/.test(reste)?'':msg;
+}
+function texteAeroport(t){return /^(l )?(aeroport|airport|brussels airport|brussels south|charleroi airport|zaventem airport|luchthaven|terminal)\b/.test(geoNorm(t));}
+function besoinMinivan(pass,grandes,pref){return pass>=4||grandes>=4||(pass>=3&&grandes>=3)||pref==='minivan';}
+function effacerErreur(el){
+  if(!el)return;el.classList.remove('f-ko');el.removeAttribute('aria-invalid');
+  var fg=el.closest('.fg'),m=fg&&fg.querySelector('.f-err');if(m)m.remove();
+}
+function montrerErreur(id,msg){
+  var el=document.getElementById(id);effacerErreur(el);
+  el.classList.add('f-ko');el.setAttribute('aria-invalid','true');
+  var m=document.createElement('span');m.className='f-err';m.setAttribute('role','alert');m.textContent=msg;
+  (el.closest('.ac-wrap-calc')||el).insertAdjacentElement('afterend',m);
+}
+/* Tous les controles ; renvoie true si la demande est claire */
+function controlerFormulaire(){
+  var v=function(id){return document.getElementById(id).value.trim();},err=[];
+  var form=document.getElementById('resa-form');
+  form.querySelectorAll('.fi').forEach(effacerErreur);
+  var ko=function(id,m){if(!err.some(function(x){return x[0]===id;}))err.push([id,m]);};
+  var sens=v('f-sens'),ar=v('f-type')==='ar',L=LIBELLES[sens];
+  if(!v('f-prenom'))ko('f-prenom','Indiquez votre prénom.');
+  if(!v('f-nom'))ko('f-nom','Indiquez votre nom.');
+  var tel=v('f-tel').replace(/\D/g,'');
+  if(tel.length<8||tel.length>15)ko('f-tel','Indiquez un numéro complet : nous vous confirmons la course par téléphone ou WhatsApp.');
+  if(v('f-email')&&!/^\S+@\S+\.\S{2,}$/.test(v('f-email')))ko('f-email','Cette adresse e-mail semble incomplète.');
+  [['f-depart','f-dep'],['f-arrivee','f-arr']].forEach(function(x){
+    if(adrChoisie[x[1]]&&geoNorm(adrChoisie[x[1]])===geoNorm(v(x[0])))return;
+    var m=adresseIncomplete(v(x[0]));if(m)ko(x[0],m);
+  });
+  if(v('f-depart')&&geoNorm(v('f-depart'))===geoNorm(v('f-arrivee')))ko('f-arrivee',"L'adresse d'arrivée est la même que celle de départ.");
+  if(sens==='decollage'&&texteAeroport(v('f-depart'))&&!texteAeroport(v('f-arrivee')))ko('f-depart',"Vous partez d'un aéroport : choisissez « Depuis l'aéroport » plus haut, ou corrigez cette adresse.");
+  if(sens==='atterrissage'&&texteAeroport(v('f-arrivee'))&&!texteAeroport(v('f-depart')))ko('f-arrivee',"Vous allez vers un aéroport : choisissez « Vers l'aéroport » plus haut, ou corrigez cette adresse.");
+  var auj=dateLocaleISO(0),d=v('f-date'),h=v('f-heure'),d2=v('f-date-retour'),h2=v('f-heure-retour');
+  var n=new Date(),maintenant=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  if(!d)ko('f-date','Indiquez la date.');else if(d<auj)ko('f-date','Cette date est déjà passée.');
+  if(!h)ko('f-heure',"Indiquez l'heure.");else if(d===auj&&h<=maintenant)ko('f-heure','Cette heure est déjà passée.');
+  if(ar){
+    if(!d2)ko('f-date-retour','Indiquez la date du deuxième trajet.');
+    else if(d&&d2<d)ko('f-date-retour','Le deuxième trajet ne peut pas être avant le premier.');
+    if(document.getElementById('f-retour-inconnu').checked)h2='';
+    else if(!h2)ko('f-heure-retour',"Indiquez l'heure, ou cochez la case juste en dessous.");
+    else if(d&&d===d2&&h&&h2===h)ko('f-heure-retour',"Vos deux trajets ont la même date et la même heure. Si vous n'avez besoin que d'un trajet, choisissez « Un seul trajet » plus haut.");
+    else if(d&&d===d2&&h&&h2<h)ko('f-heure-retour','Le deuxième trajet ne peut pas être avant le premier.');
+  }
+  err.forEach(function(x){montrerErreur(x[0],x[1]);});
+  if(err.length){defilerVers(document.getElementById(err[0][0]).closest('.fg'));return false;}
+  return true;
+}
+/* Prix de la demande : celui du calculateur s'il porte sur le meme trajet, sinon une estimation */
+async function tarifDemande(o){
+  var c=window._calcResult;
+  if(c&&c.prix&&(c.type!=='aller')===(o.type==='ar')&&(c.veh==='talento')===o.minivan&&(c.sens==='prive')===(o.sens==='prive')
+    &&geoNorm(c.dep)===geoNorm(o.depart)&&geoNorm(c.arr)===geoNorm(o.arrivee))return c;
+  return estimatePriceFallback(o.depart,o.arrivee,o.type,o.minivan,o.sens==='prive');
+}
+function lireDemandeTarif(){
+  var v=function(id){return document.getElementById(id).value;};
+  return {type:v('f-type'),sens:v('f-sens'),depart:v('f-depart').trim(),arrivee:v('f-arrivee').trim(),
+    minivan:besoinMinivan(parseInt(v('f-passagers'))||1,parseInt(v('f-bagages-grandes'))||0,v('f-vehicule-pref'))};
+}
+function tarifMemorise(){
+  var o=lireDemandeTarif(),cle=JSON.stringify(o)+'|'+(window._calcResult?window._calcResult.prix:'');
+  if(!window._tarifMemo||window._tarifMemo.cle!==cle)window._tarifMemo={cle:cle,p:tarifDemande(o).catch(function(){return null;})};
+  return window._tarifMemo.p;
+}
+function adressesAVerifier(){
+  var r=[];
+  [['f-depart','f-dep','depart'],['f-arrivee','f-arr','arrivee']].forEach(function(x){
+    var t=document.getElementById(x[0]).value,n=geoNorm(t);
+    if(adrChoisie[x[1]]&&geoNorm(adrChoisie[x[1]])===n)return;
+    if(texteAeroport(t)||LIEUX.some(function(L){return geoNorm(L[0])===n;}))return;
+    r.push(x[2]);
+  });
+  return r;
+}
+/* Etape 1 : controle puis resume. Rien n'est envoye ici. */
+function verifierDemande(e){
+  e.preventDefault();
+  if(!controlerFormulaire())return;
+  var v=function(id){return document.getElementById(id).value.trim();};
+  var sel=function(id){var s=document.getElementById(id);return s.options[s.selectedIndex].text;};
+  var sens=v('f-sens'),ar=v('f-type')==='ar',L=LIBELLES[sens],o=lireDemandeTarif();
+  var l=function(a,b){return b?'<div class="rc-l"><span>'+a+'</span><span>'+escHtml(b)+'</span></div>':'';};
+  var hTxt=function(x){return x.replace(' *','');};
+  var bloc=function(t,dep,arr,d,hl,h,vol){return '<div class="rc-bloc"><div class="rc-titre">'+escHtml(t)+'</div>'+l('Départ',dep)+l('Arrivée',arr)+l('Date',fmtDateClient(d))+l(hTxt(hl),h||'à nous communiquer')+l('Vol',vol)+'</div>';};
+  var inconnu=document.getElementById('f-retour-inconnu').checked;
+  var volUtile=sens==='atterrissage'?v('f-vol').toUpperCase():'';
+  var html='<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:6px">Vérifiez votre demande</h3><p class="f-aide" style="margin-bottom:16px">Elle n\'est pas encore envoyée.</p>';
+  html+=bloc((ar?'Trajet 1 : ':'')+L.t1,v('f-depart'),v('f-arrivee'),v('f-date'),L.h,v('f-heure'),volUtile);
+  if(ar)html+=bloc('Trajet 2 : '+L.t2,v('f-arrivee'),v('f-depart'),v('f-date-retour'),L.h2,inconnu?'':v('f-heure-retour'),sens==='prive'?'':v('f-vol-retour').toUpperCase());
+  var bag=[];if(v('f-bagages-grandes')!=='0')bag.push(sel('f-bagages-grandes'));if(v('f-bagages-petites')!=='0')bag.push(sel('f-bagages-petites'));if(v('f-equipement')!=='aucun')bag.push(sel('f-equipement'));
+  html+='<div class="rc-bloc"><div class="rc-titre">Vous</div>'+l('Nom',v('f-prenom')+' '+v('f-nom'))+l('Téléphone',v('f-tel'))+l('E-mail',v('f-email'))+l('Passagers',v('f-passagers'))+l('Véhicule',o.minivan?'Minivan':'Berline')+l('Bagages',bag.join(', ')||'aucun indiqué')+l('Siège enfant',v('f-sieges-bebe')==='non'?'non demandé':sel('f-sieges-bebe'))+l('Notes',v('f-notes'))+'</div>';
+  html+='<div class="rc-bloc"><div class="rc-titre">'+(ar?'Prix pour les 2 trajets':'Prix')+'</div><div id="rc-prix" class="rc-l"><span style="flex:1">Calcul en cours…</span></div></div>';
+  var notes=[],maison=sens==='decollage'?[['f-depart','de départ']]:sens==='atterrissage'?[['f-arrivee',"d'arrivée"]]:[['f-depart','de départ'],['f-arrivee',"d'arrivée"]];
+  maison.forEach(function(m){if(!/\d/.test(v(m[0]).replace(/\d{4}/g,'')))notes.push("Il n'y a pas de numéro de maison dans l'adresse "+m[1]+'. Ajoutez-le si possible.');});
+  if(new Date(v('f-date')+'T'+v('f-heure')).getTime()-Date.now()<86400000)notes.push('Votre trajet est dans moins de 24 heures : appelez-nous aussi au <a href="tel:+32471692650" style="color:inherit;font-weight:600">0471 69 26 50</a>.');
+  notes.forEach(function(n){html+='<div class="rc-note">'+n+'</div>';});
+  html+='<button type="button" class="form-submit" id="resa-envoyer-btn" onclick="submitForm(event)">Confirmer et envoyer ma demande</button><button type="button" class="rc-modif" id="resa-modif-btn" onclick="retourAuFormulaire()">← Modifier</button><p class="form-note">WhatsApp s\'ouvrira ensuite avec le même résumé.</p>';
+  var box=document.getElementById('resa-recap');box.innerHTML=html;box.classList.add('show');
+  document.getElementById('resa-form').style.display='none';
+  defilerVers(document.querySelector('#reservation .form-wrap'));
+  tarifMemorise().then(function(c){
+    var p=document.getElementById('rc-prix');if(!p)return;
+    if(c&&c.prix&&c.km<=400)p.innerHTML='<span style="flex:1;color:var(--blanc)"><strong style="font-size:1.25rem;color:var(--or2)">'+c.prix+' €</strong>'+(c.estime?'<br><span class="f-aide">Estimation : nous vous confirmons le prix fixe.</span>':'')+'</span>';
+    else p.innerHTML='<span style="flex:1">Nous vous donnons le prix fixe en vous recontactant.</span>';
+  });
+}
+function retourAuFormulaire(sansDefiler){
+  var r=document.getElementById('resa-recap');r.classList.remove('show');r.innerHTML='';
+  document.getElementById('form-success').classList.remove('show');
+  document.getElementById('resa-form').style.display='';
+  if(!sansDefiler)defilerVers(document.querySelector('#reservation .form-wrap'));
+}
+function majLienWaCalc(){
+  var a=document.getElementById('calc-wa'),r=window._calcResult;if(!a||!r)return;
+  var v=function(id){var e=document.getElementById(id);return e?e.value:'';};
+  var t='Bonjour, je souhaite réserver ce trajet :\n'+({aller:'Aller simple','ar-jour':'Aller-retour même jour','ar-diff':'Aller-retour'}[r.type])+'\nDépart : '+r.dep+'\nArrivée : '+r.arr;
+  if(v('calc-date-aller'))t+='\nDate : '+fmtDateClient(v('calc-date-aller'));
+  if(v('calc-heure-aller'))t+='\n'+document.getElementById('calc-heure-label').textContent+' : '+v('calc-heure-aller');
+  if(r.type==='ar-jour'&&v('calc-heure-retour-jour'))t+='\nRetour le même jour : '+v('calc-heure-retour-jour');
+  if(r.type==='ar-diff'&&v('calc-date-retour-diff'))t+='\nRetour : '+fmtDateClient(v('calc-date-retour-diff'))+' '+v('calc-heure-retour-diff');
+  if(r.retourTexte)t+='\nTrajet retour : '+r.retourTexte;
+  t+='\nPassagers : '+r.passagers+'\nPrix affiché sur le site : '+r.prix+' €';
+  if(window.trMessage)t=trMessage(t);
+  a.href='https://wa.me/32471692650?text='+encodeURIComponent(t);
 }
 /* ===== CONTRÔLE DES DATES DU FORMULAIRE ===== */
 function escHtml(t){return String(t||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function dateLocaleISO(dec){var d=new Date();d.setDate(d.getDate()+(dec||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function verifierDatesFormulaire(){
-  var fd=document.getElementById('f-date'),fdr=document.getElementById('f-date-retour');
-  var ar=(document.getElementById('f-type')||{}).value==='ar';
-  [fd,fdr].forEach(function(el){if(el)el.setCustomValidity('');});
-  var auj=dateLocaleISO(0);
-  if(fd&&fd.value&&fd.value<auj){fd.setCustomValidity('Cette date est déjà passée. Choisissez la date de votre trajet.');fd.reportValidity();return false;}
-  if(ar&&fdr){
-    if(!fdr.value){fdr.setCustomValidity('Indiquez la date de votre retour.');fdr.reportValidity();return false;}
-    if(fd&&fd.value&&fdr.value<fd.value){fdr.setCustomValidity('Le retour ne peut pas être avant l\'aller.');fdr.reportValidity();return false;}
-  }
-  return true;
-}
 (function(){
   var auj=dateLocaleISO(0);
-  ['f-date','f-date-retour'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.min=auj;el.addEventListener('input',function(){el.setCustomValidity('');});});
+  ['f-date','f-date-retour','calc-date-aller','calc-date-retour-diff'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.min=auj;});
+  document.querySelectorAll('#resa-form .fi').forEach(function(el){['input','change'].forEach(function(ev){el.addEventListener(ev,function(){effacerErreur(el);});});});
+  document.getElementById('resa-form').noValidate=true; /* nos messages, plus clairs, remplacent ceux du navigateur */
+  document.getElementById('f-retour-inconnu').addEventListener('change',function(){var h=document.getElementById('f-heure-retour');h.disabled=this.checked;h.style.opacity=this.checked?'0.4':'';if(this.checked)h.value='';effacerErreur(h);});
+  majLibellesFormulaire();
   var fd=document.getElementById('f-date'),fdr=document.getElementById('f-date-retour');
   if(fd&&fdr)fd.addEventListener('change',function(){if(fd.value)fdr.min=fd.value;});
 })();
 
-function setFormSens(v){
-  var atterr=(v==='atterrissage');
-  var h=document.getElementById('f-sens');if(h)h.value=atterr?'atterrissage':'decollage';
-  document.querySelectorAll('#form-sens-row .form-type-btn').forEach(function(b){
-    b.classList.toggle('active', b.dataset.val===(atterr?'atterrissage':'decollage'));
-  });
-  var lbl=document.getElementById('f-heure-label');
-  if(lbl)lbl.innerHTML=atterr?'Heure d\'atterrissage *':'Heure de d&#xe9;collage *';
-  var mb=document.getElementById('f-marge-bloc');if(mb)mb.style.display=atterr?'none':'';
-  var vb=document.getElementById('f-vol-bloc');if(vb)vb.style.display=atterr?'':'none';
-  var hint=document.getElementById('f-sens-hint');if(hint)hint.style.display=atterr?'block':'none';
-  var fd=document.getElementById('f-depart'),fa=document.getElementById('f-arrivee');
-  if(fd)fd.placeholder=atterr?'A\u00e9roport de Charleroi, Zaventem...':'Votre adresse...';
-  if(fa)fa.placeholder=atterr?'Votre adresse...':'A\u00e9roport, gare...';
-}
-
 async function submitForm(e){
   e.preventDefault();
-  if(!verifierDatesFormulaire())return;
+  if(!controlerFormulaire()){retourAuFormulaire(true);controlerFormulaire();return;}
   /* WhatsApp s'ouvre pendant le clic : ouverte plus tard, après l'envoi de l'e-mail, l'iPhone bloque la fenêtre */
   var waWin=null;try{waWin=window.open('about:blank','_blank');}catch(_){waWin=null;}
   var form=document.getElementById('resa-form');
-  var submitBtn=document.getElementById('resa-submit-btn');
+  var submitBtn=document.getElementById('resa-envoyer-btn'),modifBtn=document.getElementById('resa-modif-btn');
+  if(modifBtn)modifBtn.style.display='none';
   if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='Envoi en cours...';}
   var data=new FormData(form);
   var prenom=data.get('prenom')||'',nom=data.get('nom')||'',tel=data.get('tel')||'';
   var depart=data.get('depart')||'',arrivee=data.get('arrivee')||'';
   var date=data.get('date')||'',heure=data.get('heure')||'';
-  var type=data.get('type')||'aller',vol=data.get('vol')||'',passagers=data.get('passagers')||'1';
-  var volRetour=data.get('vol_retour')||'';
+  var type=data.get('type')||'aller',vol=(data.get('vol')||'').toUpperCase(),passagers=data.get('passagers')||'1';
+  var volRetour=(data.get('vol_retour')||'').toUpperCase();
   var notes=data.get('notes')||'';
   var dateR=data.get('date_retour')||'',heureR=data.get('heure_retour')||'';
   var marge=parseInt(data.get('marge')||120);
@@ -1819,7 +2031,14 @@ async function submitForm(e){
   var equipement=data.get('equipement')||'aucun';
   var siegesBebe=data.get('sieges_bebe')||'non';
   var vehiculePref=data.get('vehicule_pref')||'auto';
-  var atterr=(data.get('sens')==='atterrissage');
+  var atterr=(data.get('sens')==='atterrissage'),prive=(data.get('sens')==='prive');
+  if(document.getElementById('f-retour-inconnu').checked)heureR='';
+  if(prive)volRetour='';
+  var libRetour=prive?'prise en charge':atterr?'decollage':'atterrissage';
+  var retourAff=fmtDateFR(dateR)+(heureR?' a '+heureR+' ('+libRetour+')':' - HEURE A DEMANDER AU CLIENT');
+  var titreRetour=atterr?'2e TRAJET (vers l\'aeroport)':'RETOUR';
+  var aVerif=adressesAVerifier();
+  var alerteAdr=aVerif.length?'adresse '+aVerif.join(' et ')+' tapee a la main, a confirmer avec le client':'';
   if(!atterr)vol='';
   var equipLabels={'aucun':'','ski':'Materiel ski / sport','velo':'Velo'};
   var bagParts=[];
@@ -1828,26 +2047,13 @@ async function submitForm(e){
   if(equipement!=='aucun'&&equipLabels[equipement])bagParts.push(equipLabels[equipement]);
   var bagagesLabel=bagParts.join(', ')||'Aucun';
   var bebeLabels={'non':'','1bebe':'1 siege bebe (0-13kg)','2bebes':'2 sieges bebe','1enfant':'1 siege enfant','2enfants':'2 sieges enfants','1rehausseur':'1 rehausseur','mix':'Combinaison sieges'};
-  var dateAff=fmtDateFR(date),dateRAff=fmtDateFR(dateR);
-  var isTalentoGuess=parseInt(passagers)>=4||vehiculePref==='minivan';
-  var calcResult=window._calcResult;
-  if(calcResult&&calcResult.prix){
-    var calcWasAR=calcResult.type&&calcResult.type!=='aller';
-    var calcWasTalento=calcResult.veh==='talento';
-    var formIsAR=(type==='ar');
-    if(calcWasAR!==formIsAR||calcWasTalento!==isTalentoGuess){
-      calcResult=null;
-    }
-  }
-  /* le calculateur ne vaut que s'il portait sur les mêmes adresses que le formulaire */
-  if(calcResult&&(geoNorm(calcResult.dep)!==geoNorm(depart)||geoNorm(calcResult.arr)!==geoNorm(arrivee)))calcResult=null;
-  if((!calcResult||!calcResult.prix)&&depart&&arrivee){
-    calcResult=await estimatePriceFallback(depart,arrivee,type,isTalentoGuess);
-  }
+  var dateAff=fmtDateFR(date);
+  var isTalentoGuess=besoinMinivan(parseInt(passagers)||1,bagagesGrandes,vehiculePref);
+  var calcResult=await tarifMemorise(); /* le meme prix que dans le resume */
   /* Repère d'heure de prise en charge pour Jean-François (le client ne le voit pas) :
      heure du vol − marge − durée normale du trajet. Les heures de pointe ne sont PAS comprises : à recalculer. */
   var heurePickupStr='',datePickup=date,pickupVeille=false;
-  if(!atterr&&heure&&calcResult&&(calcResult.dur>0||calcResult.km>0)){
+  if(!atterr&&!prive&&heure&&calcResult&&(calcResult.dur>0||calcResult.km>0)){
     var tempsTrajet=calcResult.dur>0?Math.ceil(calcResult.dur/60):Math.ceil(calcResult.km/90*60);
     var parts2=heure.split(':');
     var heurePickup=parseInt(parts2[0],10)*60+parseInt(parts2[1],10)-marge-tempsTrajet;
@@ -1870,21 +2076,23 @@ async function submitForm(e){
   if(atterr){
     msg+='ATTERRISSAGE - recuperation a l\'aeroport'+nl;
     msg+='Heure d\'atterrissage: '+heure+nl;
+  }else if(prive){
+    msg+='Trajet sans avion'+nl+'Heure de prise en charge: '+heure+nl;
   }else{
     msg+='Heure de decollage: '+heure+nl;
     msg+='Marge souhaitee avant vol: '+margeAff+nl;
   }
-  if(pickupTxt)msg+='Repere prise en charge: '+pickupTxt+nl;
+  /* le repere d'heure n'est pas dans WhatsApp : le client le lirait comme son heure de prise en charge */
   msg+='Depart: '+depart+nl;
   msg+='Arrivee: '+arrivee+nl;
   if(vol)msg+=(atterr?'Numero de vol: ':'Vol aller: ')+vol+nl;
   msg+='Passagers: '+passagers+nl;
   if(bagagesLabel&&bagagesLabel!=='Aucun')msg+='Bagages: '+bagagesLabel+nl;
   if(siegesBebe&&siegesBebe!=='non')msg+='Siege: '+(bebeLabels[siegesBebe]||siegesBebe)+nl;
-  if(type==='ar'&&dateR)msg+='Retour: '+dateRAff+(heureR?' a '+heureR:'')+nl;
+  if(type==='ar'&&dateR)msg+=(atterr?'2e trajet (vers l\'aeroport): ':'Retour: ')+retourAff.replace(' - HEURE A DEMANDER AU CLIENT',' (heure a confirmer)')+nl;
   if(type==='ar'&&volRetour)msg+='Vol retour: '+volRetour+nl;
   if(notes)msg+=nl+'Notes: '+notes+nl;
-  if(calcResult){
+  if(calcResult&&calcResult.prix){
     msg+=nl+'━━━━━━━━━━━━━━━━━━━━━━━'+nl;
     msg+='Tarif estime: '+calcResult.prix+'EUR'+(calcResult.estime?' (estimation auto)':'')+nl;
     msg+='Distance: '+calcResult.km+' km'+nl;
@@ -1900,28 +2108,39 @@ async function submitForm(e){
     'email':data.get('email')||tel+'@noemail.be',
     'phone':tel,
     'message':
+      (window.LANG?'LANGUE DU CLIENT: '+(LANG==='nl'?'neerlandais':'anglais')+'\n':'')+
       'TYPE: '+(type==='ar'?'Aller-retour':'Aller simple')+'\n'+
       'DATE: '+dateAff+'\n'+
       (atterr?'VOL: ATTERRISSAGE (recuperation a l\'aeroport)\n'+'HEURE D\'ATTERRISSAGE: '+heure+'\n'
+             :prive?'TRAJET SANS AVION\n'+'HEURE DE PRISE EN CHARGE: '+heure+'\n'
              :'HEURE DE DECOLLAGE: '+heure+'\n'+'MARGE SOUHAITEE AVANT VOL: '+margeAff+'\n')+
       (pickupTxt?'REPERE PRISE EN CHARGE: '+pickupTxt+'\n':'')+
       'DEPART: '+depart+'\n'+
       'ARRIVEE: '+arrivee+'\n'+
       (vol?(atterr?'NUMERO DE VOL: ':'VOL ALLER: ')+vol+'\n':'')+
+      (alerteAdr?'A VERIFIER: '+alerteAdr+'\n':'')+
       'PASSAGERS: '+passagers+'\n'+
       (bagagesLabel&&bagagesLabel!=='Aucun'?'BAGAGES: '+bagagesLabel+'\n':'')+
       (siegesBebe&&siegesBebe!=='non'?'SIEGE ENFANT: '+(bebeLabels[siegesBebe]||siegesBebe)+'\n':'')+
-      (type==='ar'&&dateR?'RETOUR: '+dateRAff+(heureR?' a '+heureR:'')+'\n':'')+
+      (type==='ar'&&dateR?titreRetour+': '+retourAff+'\n':'')+
       (type==='ar'&&volRetour?'VOL RETOUR: '+volRetour+'\n':'')+
       (notes?'NOTES: '+notes+'\n':'')+
-      (calcResult?'TARIF ESTIME: '+calcResult.prix+'EUR - '+calcResult.km+' km'+(calcResult.estime?' (estimation auto)':''):'TARIF: non calcule')
+      (calcResult&&calcResult.prix?'TARIF ESTIME: '+calcResult.prix+'EUR - '+calcResult.km+' km'+(calcResult.estime?' (estimation auto)':''):'TARIF: non calcule')
   };
+  var langueClient=window.LANG==='nl'?'neerlandais':window.LANG==='en'?'anglais':'';
+  var infosApp=[];
+  if(langueClient)infosApp.push('LANGUE DU CLIENT: '+langueClient);
+  if(atterr)infosApp.push('ATTERRISSAGE a '+heure+' - recuperation a l\'aeroport');
+  if(prive)infosApp.push('TRAJET SANS AVION - prise en charge a '+heure);
+  if(type==='ar')infosApp.push((atterr?'2e trajet vers l\'aeroport: ':'Retour: ')+(heureR?heureR+' ('+libRetour+')':'heure a demander au client'));
+  if(alerteAdr)infosApp.push('A VERIFIER: '+alerteAdr);
+  if(notes)infosApp.push(notes);
   /* Demande envoyée aussi dans l'application (Firebase) — en parallèle, sans bloquer l'e-mail ni WhatsApp */
   var appPromise=envoyerDemandeApp({
-    prenom:prenom,nom:nom,tel:tel,email:data.get('email')||'',type:type,date:date,heureVol:heure,marge:atterr?0:marge,
-    pickup:atterr?heure:heurePickupStr.replace('h',':'),depart:depart,arrivee:arrivee,vol:vol,passagers:parseInt(passagers)||1,
+    prenom:prenom,nom:nom,tel:tel,email:data.get('email')||'',type:type,date:date,heureVol:heure,marge:atterr||prive?0:marge,
+    pickup:atterr||prive?heure:heurePickupStr.replace('h',':'),depart:depart,arrivee:arrivee,vol:vol,passagers:parseInt(passagers)||1,
     grandes:bagagesGrandes,petites:bagagesPetites,equipement:equipement,sieges:siegesBebe,vehicule:isTalentoGuess?'minivan':'berline',
-    dateRetour:type==='ar'?dateR:'',heureRetour:type==='ar'?heureR:'',volRetour:type==='ar'?volRetour:'',notes:atterr?('ATTERRISSAGE a '+heure+' - recuperation a l\'aeroport'+(notes?'\n'+notes:'')):notes,
+    dateRetour:type==='ar'?dateR:'',heureRetour:type==='ar'?heureR:'',volRetour:type==='ar'?volRetour:'',notes:infosApp.join('\n'),
     prix:calcResult&&calcResult.prix?Number(calcResult.prix)||0:0,km:calcResult&&calcResult.km?Number(calcResult.km)||0:0,
     estime:!!(calcResult&&calcResult.estime),pot:data.get('site_web')||''
   });
@@ -1955,9 +2174,11 @@ async function submitForm(e){
     });
   }
   try{await appPromise;}catch(e){}
+  if(window.trMessage){if(dateR)msg=msg.replace('etour: '+fmtDateFR(dateR),'etour: '+fmtDateClient(dateR)).replace('aeroport): '+fmtDateFR(dateR),'aeroport): '+fmtDateClient(dateR));msg=trMessage(msg.replace('\n'+dateAff+'\n','\n'+fmtDateClient(date)+'\n'));}
   var waUrl='https://wa.me/32471692650?text='+encodeURIComponent(msg);
   if(waWin&&!waWin.closed){try{waWin.location.href=waUrl;}catch(_){window.open(waUrl,'_blank');}}else{window.open(waUrl,'_blank');}
   form.style.display='none';
+  var recap=document.getElementById('resa-recap');recap.classList.remove('show');recap.innerHTML='';
   var successBox=document.getElementById('form-success');
   if(emailOk){
     var prixOk=calcResult&&calcResult.prix&&!calcResult.estime;
@@ -1965,16 +2186,17 @@ async function submitForm(e){
       '<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:12px">Demande envoyée !</h3>'+
       '<p style="color:var(--gris);margin-bottom:24px">Merci '+escHtml(prenom)+' ! Nous vous recontactons très rapidement par téléphone ou WhatsApp pour confirmer votre réservation'+
       (prixOk?'. Le tarif annoncé de <strong>'+calcResult.prix+' €</strong> est celui que vous paierez.':' et vous donner votre tarif fixe.')+'</p>'+
-      '<a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa">💬 Nous écrire sur WhatsApp</a>';
+      '<a href="'+waUrl+'" target="_blank" class="btn btn-wa">💬 Envoyer aussi sur WhatsApp</a>';
   }
   if(!emailOk){
     successBox.innerHTML='<div style="font-size:3rem;margin-bottom:16px">⚠️</div>'+
       '<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:12px">Demande préparée, mais l\'envoi automatique a échoué</h3>'+
       '<p style="color:var(--gris);margin-bottom:24px">Pas d\'inquiétude : une fenêtre WhatsApp vient de s\'ouvrir avec tous vos détails pré-remplis — merci de cliquer sur Envoyer pour que votre demande nous parvienne bien. Vous pouvez aussi nous appeler directement.</p>'+
-      '<a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa">💬 Envoyer sur WhatsApp</a> '+
+      '<a href="'+waUrl+'" target="_blank" class="btn btn-wa">💬 Envoyer sur WhatsApp</a> '+
       '<a href="tel:+32471692650" class="btn" style="margin-left:8px">📞 Appeler</a>';
   }
   successBox.classList.add('show');
+  defilerVers(document.querySelector('#reservation .form-wrap'));
 }
 
 // ===== DEMANDE -> APPLICATION (Firebase Firestore, formule gratuite) =====
@@ -2020,6 +2242,7 @@ function envoyerDemandeApp(d){
     typeGrid.querySelectorAll('.calc-type-btn').forEach(function(btn){
       btn.addEventListener('click', function(){
         setCalcType(this.getAttribute('data-val'));
+        calcPrixPerime(true);
       });
     });
   }
@@ -2029,7 +2252,10 @@ function envoyerDemandeApp(d){
   if(vehGrid){
     vehGrid.querySelectorAll('.calc-type-btn').forEach(function(btn){
       btn.addEventListener('click', function(){
-        setCalcVeh(this.getAttribute('data-val'));
+        window._vehManuel=this.getAttribute('data-val');
+        setCalcVeh(window._vehManuel);
+        checkCapacite(); /* minivan obligatoire selon passagers et valises */
+        calcPrixPerime(true);
       });
     });
   }
@@ -2060,19 +2286,18 @@ function envoyerDemandeApp(d){
   // --- Select passagers ---
   var passEl = document.getElementById('calc-passagers');
   if(passEl)passEl.addEventListener('change', function(){
-    updPassagersVeh();
     checkCapacite();
-    if(window._calcKm)calculerPrix();
+    if(window._calcKm)calculerPrix(true);
   });
   var bagElG = document.getElementById('calc-bagages-grandes');
   if(bagElG)bagElG.addEventListener('change', function(){
     checkCapacite();
-    if(window._calcKm)calculerPrix();
+    if(window._calcKm)calculerPrix(true);
   });
   var bagElP = document.getElementById('calc-bagages-petites');
   if(bagElP)bagElP.addEventListener('change', function(){
     checkCapacite();
-    if(window._calcKm)calculerPrix();
+    if(window._calcKm)calculerPrix(true);
   });
 
   // --- Boutons adresse retour même jour ---
@@ -2084,6 +2309,7 @@ function envoyerDemandeApp(d){
         this.classList.add('active');
         var adrBloc=document.getElementById('calc-retour-jour-adr');
         if(adrBloc)adrBloc.style.display=this.dataset.val==='diff'?'block':'none';
+        calcPrixPerime(true);
       });
     });
   }
@@ -2097,12 +2323,15 @@ function envoyerDemandeApp(d){
         this.classList.add('active');
         var adrBloc=document.getElementById('calc-retour-diff-adr');
         if(adrBloc)adrBloc.style.display=this.dataset.val==='diff'?'block':'none';
+        calcPrixPerime(true);
       });
     });
   }
 
   // --- Autocomplete nouveaux champs retour ---
   var newAcFields=[
+    ['f-depart','ac-f-dep','f-dep'],
+    ['f-arrivee','ac-f-arr','f-arr'],
     ['calc-dep-retour-jour','ac-calc-dep-ret-jour','dep-ret-jour'],
     ['calc-dep-retour-diff','ac-calc-dep-ret-diff','dep-ret-diff'],
     ['calc-arr-retour-diff','ac-calc-arr-ret-diff','arr-ret-diff'],
@@ -2111,6 +2340,13 @@ function envoyerDemandeApp(d){
     var el=document.getElementById(f[0]);
     if(el)el.addEventListener('input',function(){acCalc(this,f[1],f[2]);});
   });
+})();
+
+/* le bouton WhatsApp flottant ne doit pas cacher les champs du formulaire */
+(function(){
+  var b=document.querySelector('a[aria-label="Contact WhatsApp"]'),f=document.querySelector('#reservation .form-wrap');
+  if(!b||!f||!window.IntersectionObserver)return;
+  new IntersectionObserver(function(x){b.style.visibility=x[0].isIntersecting?'hidden':'';},{rootMargin:'-35% 0px -10% 0px'}).observe(f);
 })();
 
 // ===== ANIMATIONS SCROLL =====
@@ -2187,6 +2423,7 @@ document.addEventListener('click', function(e){
 })();
 </script>
 <script src="/avis.js" defer></script>
+<script>if(window.LANG)document.write('<script src="/reservation-langues.js"><\/script>');</script>
 
 <script>
 /* ===== SELECTEUR DE SERVICE DU CALCULATEUR ===== */
@@ -2204,6 +2441,14 @@ document.addEventListener('click', function(e){
       : "Zaventem, Charleroi ou tout autre a&eacute;roport &mdash; avec suivi de vol inclus.";
     var atterr=((document.getElementById('calc-sens')||{}).value==='atterrissage');
     if(lblH) lblH.innerHTML = prive ? "Heure de prise en charge" : (atterr ? "Heure d'atterrissage" : "Heure de d&eacute;collage");
+    var ct=(document.getElementById('calc-type')||{}).value,ar=(ct!=='aller');
+    var sb=document.querySelectorAll('#calc-sens-grid .calc-type-btn');
+    if(sb[0])sb[0].innerHTML=ar?"&#9992;&#65039; D'abord vers l'a&eacute;roport":"&#9992;&#65039; Je pars (d&eacute;collage)";
+    if(sb[1])sb[1].innerHTML=ar?"&#128748; D'abord depuis l'a&eacute;roport":"&#128748; Je reviens (atterrissage)";
+    var sa=document.getElementById('calc-sens-aide');
+    if(sa){sa.style.display=(atterr&&ar)?'block':'none';sa.textContent="Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport. Pour rentrer seulement chez vous, choisissez « Aller simple ».";}
+    var lr=prive?'Heure de prise en charge au retour':(atterr?'Heure de décollage (2e trajet)':"Heure d'atterrissage au retour");
+    ['calc-lbl-hrj','calc-lbl-hrd'].forEach(function(id){var x=document.getElementById(id);if(x)x.textContent=lr;});
     var sf=document.getElementById('calc-sens-field'); if(sf) sf.style.display = prive ? 'none' : '';
     if(lblT) lblT.innerHTML = prive ? "Aller simple ou aller-retour&nbsp;?" : "Type de course";
 
@@ -2233,6 +2478,7 @@ document.addEventListener('click', function(e){
     var f=document.getElementById('calc-service');
     if(f)f.value=b.dataset.svc;
     maj();
+    calcPrixPerime(true);
     if(typeof gtag==='function'){
       gtag('event','calc_service_change',{'service':b.dataset.svc});
     }
@@ -2248,6 +2494,8 @@ document.addEventListener('click', function(e){
     if(f)f.value=b.dataset.sens;
     maj();
   });
+
+  document.addEventListener('click',function(e){if(e.target.closest('#calc-type-grid .calc-type-btn'))maj();});
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',maj);
   else maj();
