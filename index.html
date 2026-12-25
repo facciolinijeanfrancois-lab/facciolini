@@ -284,6 +284,26 @@ input[type="date"].fi,input[type="time"].fi{color-scheme:dark;}
 body.lg section:not(#calculateur):not(#reservation),body.lg .footer-grid{display:none;}
 #langue-choix{margin-bottom:18px;font-size:0.86rem;color:var(--gris);}
 #langue-choix a{color:var(--or2);text-decoration:underline;}
+.calc-plus-tard{display:none!important;}
+.puces{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.puce{padding:9px 14px;border-radius:999px;border:1px solid var(--border2);background:rgba(201,168,76,0.08);color:var(--or2);font:inherit;font-size:0.86rem;cursor:pointer;}
+.plier{background:transparent;border:1px dashed var(--border2);border-radius:10px;padding:12px 16px;color:var(--or2);font:inherit;font-size:0.88rem;cursor:pointer;text-align:left;width:100%;}
+.calc-msg{display:none;grid-column:1/-1;border:1px solid #e0705f;background:rgba(224,112,95,0.1);border-radius:12px;padding:14px 16px;font-size:0.9rem;line-height:1.5;}
+.calc-msg.show{display:block;}.calc-msg p+p{margin-top:8px;}
+.calc-choix-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.calc-choix{display:block;text-align:center;padding:18px 12px;border:1px solid var(--border2);border-radius:14px;background:rgba(201,168,76,0.08);color:var(--blanc);text-decoration:none;}
+.calc-choix:hover{border-color:var(--or);}
+.calc-choix .calc-price{line-height:1.2;white-space:nowrap;}
+@media(max-width:600px){.calc-choix{padding:16px 6px;}.calc-choix .calc-price{font-size:2.1rem;}#calc-result{padding:18px 14px;}}
+.calc-dist-info:empty{display:none;}
+.calc-choix .ok{display:block;margin-top:12px;padding:11px 8px;border-radius:999px;background:var(--or);color:#0a0a0a;font-weight:600;font-size:0.92rem;}
+.form-grid.court.a-choisir .f-choix{display:flex!important;}
+#f-resume{display:none;border:1px solid var(--border2);background:rgba(201,168,76,0.07);border-radius:14px;padding:16px;font-size:0.92rem;line-height:1.55;}
+.form-grid.court #f-resume{display:block;}
+.form-grid.court .f-long{display:none!important;}
+#f-resume .fr-t{color:var(--or2);font-weight:600;margin-bottom:6px;}
+#f-resume .fr-p{font-size:1.15rem;font-weight:600;color:var(--or2);margin-top:6px;}
+#f-resume button{margin-top:10px;background:none;border:0;padding:6px 0;color:var(--or2);text-decoration:underline;font:inherit;cursor:pointer;}
 .f-aide{font-size:0.78rem;color:var(--gris);line-height:1.5;}
 .f-err{font-size:0.82rem;color:#ff9d8a;line-height:1.45;}
 .fi.f-ko{border-color:#ff7a62;}
@@ -322,9 +342,13 @@ footer{background:var(--noir2);border-top:1px solid var(--border);padding:56px 0
 
 /* RESPONSIVE */
 @media(max-width:900px){
-  .calc-grid{grid-template-columns:1fr;}
+  .calc-grid{grid-template-columns:minmax(0,1fr);}
+  .calc-grid>*,.calc-field{min-width:0;}
+  #calc-result .btn{justify-content:center;text-align:center;}
   .why-grid{grid-template-columns:1fr;}
-  .resa-wrap{grid-template-columns:1fr;}
+  .resa-wrap{grid-template-columns:1fr;gap:20px;}
+  .resa-info{display:contents;}.resa-info p{margin-bottom:0;}.resa-info h2{margin-bottom:0;}
+  .resa-wrap .form-wrap{order:1;}.resa-contacts{order:2;margin-top:20px;}
   .footer-grid{grid-template-columns:1fr 1fr;}
   nav{display:none;}
   .burger{display:flex;}
@@ -427,13 +451,22 @@ if(LANG)document.body.className+=' lg';
   <div class="container">
     <span class="section-eyebrow">Tarification transparente</span>
     <h2 class="section-title serif" style="margin-bottom:8px">Calculez votre tarif <em style="color:var(--or2)">en temps r&#xe9;el</em></h2>
-    <p class="section-desc" style="margin-bottom:14px">Entrez vos adresses et obtenez un prix exact imm&#xe9;diatement. Aucune surprise &#xe0; l'arriv&#xe9;e.</p>
+    <p class="section-desc" style="margin-bottom:14px">Vos deux adresses, le nombre de passagers, et vous voyez le prix tout de suite. Aucune surprise &#xe0; l'arriv&#xe9;e.</p>
     <p class="section-desc" style="margin-bottom:40px">Vous pr&#xe9;f&#xe9;rez consulter la grille compl&#xe8;te&#xa0;? <a href="/tarifs" style="color:var(--or2);text-decoration:underline;font-weight:600">Voir tous nos tarifs par commune</a> &#x2014; Charleroi &#xe0; 60&#xa0;&#x20ac; et Zaventem de 85 &#xe0; 135&#xa0;&#x20ac; selon votre localit&#xe9;.</p>
     <div class="calc-wrap">
       <div class="calc-grid">
 
-        <!-- Type de service -->
         <div class="calc-field" style="grid-column:1/-1">
+          <label>De quoi avez-vous besoin&#xa0;?</label>
+          <div class="calc-type-grid" id="calc-genre-grid">
+            <button type="button" class="calc-type-btn active" data-genre="aeroport">&#x2708;&#xfe0f; Navette a&#xe9;roport</button>
+            <button type="button" class="calc-type-btn" data-genre="prive">&#x1f697; Trajet priv&#xe9;</button>
+          </div>
+          <input type="hidden" id="calc-genre" value="aeroport">
+          <div class="f-aide" id="calc-genre-aide">Zaventem, Charleroi ou tout autre aéroport — avec suivi de vol inclus.</div>
+        </div>
+        <!-- Type de service (deduit des adresses) -->
+        <div class="calc-field calc-plus-tard" style="grid-column:1/-1">
           <label>De quoi avez-vous besoin&#xa0;?</label>
           <div class="calc-type-grid" id="calc-service-grid">
             <button class="calc-type-btn active" data-svc="aeroport">&#x2708;&#xfe0f; Navette a&#xe9;roport</button>
@@ -445,19 +478,19 @@ if(LANG)document.body.className+=' lg';
           </div>
         </div>
 
-        <!-- Type de course -->
-        <div class="calc-field" style="grid-column:1/-1">
+        <!-- Type de course (choisi avec le prix) -->
+        <div class="calc-field calc-plus-tard" style="grid-column:1/-1">
           <label id="calc-type-label">Type de course</label>
           <div class="calc-type-grid" id="calc-type-grid">
             <button class="calc-type-btn active" data-val="aller">&#x2192; Aller simple</button>
-            <button class="calc-type-btn" data-val="ar-jour">&#x21c4; A/R m&#xea;me jour</button>
-            <button class="calc-type-btn" data-val="ar-diff">&#x21c4; A/R date diff&#xe9;rente</button>
+            <button class="calc-type-btn" data-val="ar-jour">&#x21c4; Aller-retour m&#xea;me jour</button>
+            <button class="calc-type-btn" data-val="ar-diff">&#x21c4; Aller-retour date diff&#xe9;rente</button>
           </div>
           <input type="hidden" id="calc-type" value="aller">
         </div>
 
         <!-- Décollage / atterrissage -->
-        <div class="calc-field" id="calc-sens-field" style="grid-column:1/-1">
+        <div class="calc-field calc-plus-tard" id="calc-sens-field" style="grid-column:1/-1">
           <label>Votre vol</label>
           <div class="calc-type-grid" id="calc-sens-grid">
             <button type="button" class="calc-type-btn active" data-sens="decollage">&#x2708;&#xfe0f; Je pars (d&#xe9;collage)</button>
@@ -469,40 +502,42 @@ if(LANG)document.body.className+=' lg';
         </div>
 
         <!-- Date et heure aller -->
-        <div class="calc-field">
+        <div class="calc-field calc-plus-tard">
           <label for="calc-date-aller">Date</label>
           <input type="date" class="calc-input" id="calc-date-aller">
         </div>
-        <div class="calc-field">
+        <div class="calc-field calc-plus-tard">
           <label for="calc-heure-aller" id="calc-heure-label">Heure de d&#xe9;collage</label>
           <input type="time" class="calc-input" id="calc-heure-aller">
         </div>
 
         <!-- Départ -->
         <div class="calc-field" style="grid-column:1/-1">
-          <label for="calc-depart">Adresse de d&#xe9;part</label>
+          <label for="calc-depart" id="calc-depart-label">Adresse de d&#xe9;part</label>
           <div class="ac-wrap-calc">
-            <input type="text" class="calc-input" id="calc-depart" placeholder="Ex: Rue Saint-&#xc9;loi, Carni&#xe8;res..." autocomplete="off">
+            <input type="text" class="calc-input" id="calc-depart" placeholder="Adresse ou aéroport" autocomplete="off">
             <input type="hidden" id="calc-dep-lat"><input type="hidden" id="calc-dep-lon">
             <div class="ac-drop-calc" id="ac-calc-dep"></div>
           </div>
+          <div class="puces" id="puces-dep"><button type="button" class="puce" data-role="dep" data-aer="CRL">&#x2708;&#xfe0f; Charleroi</button><button type="button" class="puce" data-role="dep" data-aer="BRU">&#x2708;&#xfe0f; Zaventem</button></div>
         </div>
 
         <!-- Arrivée -->
         <div class="calc-field" style="grid-column:1/-1">
-          <label for="calc-arrivee">Adresse d'arriv&#xe9;e</label>
+          <label for="calc-arrivee" id="calc-arrivee-label">Adresse d'arriv&#xe9;e</label>
           <div class="ac-wrap-calc">
-            <input type="text" class="calc-input" id="calc-arrivee" placeholder="Ex: Brussels Airport, Zaventem..." autocomplete="off">
+            <input type="text" class="calc-input" id="calc-arrivee" placeholder="Adresse ou aéroport" autocomplete="off">
             <input type="hidden" id="calc-arr-lat"><input type="hidden" id="calc-arr-lon">
             <div class="ac-drop-calc" id="ac-calc-arr"></div>
           </div>
+          <div class="puces" id="puces-arr"><button type="button" class="puce" data-role="arr" data-aer="CRL">&#x2708;&#xfe0f; Charleroi</button><button type="button" class="puce" data-role="arr" data-aer="BRU">&#x2708;&#xfe0f; Zaventem</button></div>
         </div>
 
         <!-- BLOC A/R MÊME JOUR -->
-        <div id="calc-bloc-jour" style="display:none;grid-column:1/-1">
+        <div id="calc-bloc-jour" class="calc-plus-tard" style="display:none;grid-column:1/-1">
           <div style="border-top:1px solid var(--border);padding-top:18px;margin-top:4px">
             <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--or);font-weight:500;margin-bottom:14px">&#x21a9; Retour m&#xea;me jour</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+            <div class="calc-plus-tard" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
               <div class="calc-field">
                 <label for="calc-heure-retour-jour" id="calc-lbl-hrj">Heure de retour</label>
                 <input type="time" class="calc-input" id="calc-heure-retour-jour">
@@ -527,10 +562,10 @@ if(LANG)document.body.className+=' lg';
         </div>
 
         <!-- BLOC A/R DATE DIFFÉRENTE -->
-        <div id="calc-bloc-diff" style="display:none;grid-column:1/-1">
+        <div id="calc-bloc-diff" class="calc-plus-tard" style="display:none;grid-column:1/-1">
           <div style="border-top:1px solid var(--border);padding-top:18px;margin-top:4px">
             <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--or);font-weight:500;margin-bottom:14px">&#x21a9; Trajet retour</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+            <div class="calc-plus-tard" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
               <div class="calc-field">
                 <label for="calc-date-retour-diff">Date de retour</label>
                 <input type="date" class="calc-input" id="calc-date-retour-diff">
@@ -568,17 +603,7 @@ if(LANG)document.body.className+=' lg';
           </div>
         </div>
 
-        <!-- Véhicule et passagers -->
-        <div class="calc-field">
-          <label>V&#xe9;hicule</label>
-          <div class="calc-type-grid" id="calc-veh-chips">
-            <button class="calc-type-btn active" data-val="seat">&#x1f697; Berline (1-3 pers.)</button>
-            <button class="calc-type-btn" data-val="talento">&#x1f690; Minivan (+15 à 20&#x20ac;, 4-7 pers.)</button>
-          </div>
-          <input type="hidden" id="calc-veh" value="seat">
-          <div id="calc-veh-hint" style="font-size:0.8rem;color:var(--or);margin-top:6px;min-height:18px"></div>
-        </div>
-        <div class="calc-field">
+        <div class="calc-field" style="grid-column:1/-1">
           <label for="calc-passagers">Passagers</label>
           <select class="calc-input" id="calc-passagers" style="cursor:pointer;color:#f8f4ee;background:#131720">
             <option value="1" style="color:#f8f4ee;background:#131720">1 passager</option>
@@ -589,6 +614,17 @@ if(LANG)document.body.className+=' lg';
             <option value="6" style="color:#f8f4ee;background:#131720">6 passagers — Minivan (+15 à 20&#x20ac;)</option>
             <option value="7" style="color:#f8f4ee;background:#131720">7 passagers — Minivan (+15 à 20&#x20ac;)</option>
           </select>
+        </div>
+        <div class="calc-plus-tard" style="grid-column:1/-1"><button type="button" class="plier" id="calc-plus-btn" aria-expanded="false">+ Valises ou minivan (facultatif)</button></div>
+        <div id="calc-plus" class="calc-plus-tard" style="display:none;grid-column:1/-1"><div class="calc-grid">
+        <div class="calc-field">
+          <label>V&#xe9;hicule</label>
+          <div class="calc-type-grid" id="calc-veh-chips">
+            <button class="calc-type-btn active" data-val="seat">&#x1f697; Berline (1-3 pers.)</button>
+            <button class="calc-type-btn" data-val="talento">&#x1f690; Minivan (+15 à 20&#x20ac;, 4-7 pers.)</button>
+          </div>
+          <input type="hidden" id="calc-veh" value="seat">
+          <div id="calc-veh-hint" style="font-size:0.8rem;color:var(--or);margin-top:6px;min-height:18px"></div>
         </div>
         <div class="calc-field">
           <label for="calc-bagages-grandes">Grandes valises</label>
@@ -612,6 +648,8 @@ if(LANG)document.body.className+=' lg';
           <div id="calc-bagages-hint" style="font-size:0.8rem;margin-top:6px;min-height:18px"></div>
         </div>
 
+        </div></div>
+
         <!-- Info distance -->
         <div class="calc-field" style="grid-column:1/-1">
           <div class="calc-dist-info" id="calc-dist-info"></div>
@@ -623,19 +661,17 @@ if(LANG)document.body.className+=' lg';
           <span id="calc-loading" style="color:var(--gris);font-size:0.88rem;display:none">&#x23f3; Calcul en cours...</span>
         </div>
 
+        <div class="calc-msg" id="calc-msg" role="alert"></div>
+
         <!-- Résultat -->
         <div class="calc-result" id="calc-result">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:20px">
-            <div>
-              <div style="font-size:0.78rem;color:var(--gris);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Votre tarif</div>
-              <div class="calc-price" id="calc-price-val">&#x2014;</div>
-              <div class="calc-price-label" id="calc-price-label">Prix fixe, toutes taxes comprises</div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <a href="#reservation" class="btn btn-gold" onclick="prefillForm()" style="white-space:nowrap">R&#xe9;server ce trajet &#x2192;</a>
-              <a href="https://wa.me/32471692650" target="_blank" class="btn btn-wa" id="calc-wa" onclick="majLienWaCalc()" style="white-space:nowrap">&#x1f4ac; Demander sur WhatsApp</a>
-            </div>
+          <div id="calc-trajet-type" style="font-size:0.9rem;color:var(--or2);font-weight:600;margin-bottom:12px"></div>
+          <div class="calc-choix-grille">
+            <a href="#reservation" class="calc-choix" onclick="choisirTrajet('aller')"><span class="calc-price-label">Aller simple</span><span class="calc-price" id="calc-price-val" style="display:block">&#x2014;</span><span class="ok">Choisir &#x2192;</span></a>
+            <a href="#reservation" class="calc-choix" onclick="choisirTrajet('ar-diff')"><span class="calc-price-label">Aller-retour</span><span class="calc-price" id="calc-price-ar" style="display:block">&#x2014;</span><span class="ok">Choisir &#x2192;</span></a>
           </div>
+          <div class="calc-price-label" id="calc-price-label" style="text-align:center;margin-top:12px">Prix fixe TTC</div>
+          <div style="text-align:center;margin-top:12px"><a href="https://wa.me/32471692650" target="_blank" id="calc-wa" onclick="majLienWaCalc()" style="color:var(--or2);text-decoration:underline;font-size:0.9rem">&#x1f4ac; Une question ? Demander sur WhatsApp</a></div>
           <div class="calc-detail" id="calc-detail"></div>
         </div>
 
@@ -882,55 +918,59 @@ if(LANG)document.body.className+=' lg';
         <div id="langue-choix">🌍 <a href="/?lang=en#reservation" lang="en">Book in English</a> · <a href="/?lang=nl#reservation" lang="nl">Reserveren in het Nederlands</a></div>
         <form id="resa-form" class="form-grid" onsubmit="verifierDemande(event)">
           <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="f-site-web">Ne pas remplir</label><input type="text" name="site_web" id="f-site-web" tabindex="-1" autocomplete="off"></div>
-          <div class="form-row">
-            <div class="fg"><label class="fl" for="f-prenom">Prénom *</label><input type="text" class="fi" name="prenom" id="f-prenom" placeholder="Marie" required></div>
-            <div class="fg"><label class="fl" for="f-nom">Nom *</label><input type="text" class="fi" name="nom" id="f-nom" placeholder="Dupont" required></div>
-          </div>
-          <div class="form-row">
-            <div class="fg"><label class="fl" for="f-tel">Téléphone *</label><input type="tel" class="fi" name="tel" id="f-tel" placeholder="+32 471 ..." required></div>
-            <div class="fg"><label class="fl" for="f-email">Email</label><input type="email" class="fi" name="email" id="f-email" placeholder="marie@email.com"></div>
-          </div>
-          <div class="fg">
-            <label class="fl">Combien de trajets ?</label>
+          <div id="f-resume"></div>
+          <div class="fg f-long f-choix">
+            <label class="fl">Aller simple ou aller-retour ?</label>
             <div class="form-type-row" id="form-type-row">
-              <button type="button" class="form-type-btn active" data-val="aller">&#x2192; Un seul trajet</button>
-              <button type="button" class="form-type-btn" data-val="ar">&#x21c4; Aller-retour (2 trajets)</button>
+              <button type="button" class="form-type-btn active" data-val="aller">&#x2192; Aller simple</button>
+              <button type="button" class="form-type-btn" data-val="ar">&#x21c4; Aller-retour </button>
             </div>
             <input type="hidden" name="type" id="f-type" value="aller">
           </div>
-          <div class="fg">
+          <div class="fg f-long">
             <label class="fl" id="f-sens-label">Votre trajet</label>
             <div class="form-type-row" id="form-sens-row" style="flex-wrap:wrap">
-              <button type="button" class="form-type-btn active" data-val="decollage">&#x2708;&#xfe0f; Vers l'a&#xe9;roport</button>
-              <button type="button" class="form-type-btn" data-val="atterrissage">&#x1f6ec; Depuis l'a&#xe9;roport</button>
+              <button type="button" class="form-type-btn active" data-val="decollage">&#x2708;&#xfe0f; Je pars (d&#xe9;collage)</button>
+              <button type="button" class="form-type-btn" data-val="atterrissage">&#x1f6ec; Je reviens (atterrissage)</button>
               <button type="button" class="form-type-btn" data-val="prive">&#x1f697; Sans avion</button>
             </div>
             <input type="hidden" name="sens" id="f-sens" value="decollage">
             <span id="f-sens-hint" class="f-aide"></span>
           </div>
           <div class="f-trajet" id="f-trajet1" style="display:none"></div>
-          <div class="fg"><label class="fl" for="f-depart" id="f-depart-label">Adresse de départ *</label>
-            <div class="ac-wrap-calc"><input type="text" class="fi" name="depart" id="f-depart" placeholder="Rue, numéro et commune" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-dep"></div></div>
+          <div class="fg f-long"><label class="fl" for="f-depart" id="f-depart-label">Adresse de départ *</label>
+            <div class="ac-wrap-calc"><input type="text" class="fi" name="depart" id="f-depart" placeholder="Rue, numéro et commune" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-dep"></div></div><div class="puces" id="puces-f-dep"><button type="button" class="puce" data-role="f-dep" data-aer="CRL">&#x2708;&#xfe0f; Charleroi</button><button type="button" class="puce" data-role="f-dep" data-aer="BRU">&#x2708;&#xfe0f; Zaventem</button></div>
           </div>
-          <div class="fg"><label class="fl" for="f-arrivee" id="f-arrivee-label">Adresse d'arrivée *</label>
-            <div class="ac-wrap-calc"><input type="text" class="fi" name="arrivee" id="f-arrivee" placeholder="Aéroport" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-arr"></div></div>
+          <div class="fg f-long"><label class="fl" for="f-arrivee" id="f-arrivee-label">Adresse d'arrivée *</label>
+            <div class="ac-wrap-calc"><input type="text" class="fi" name="arrivee" id="f-arrivee" placeholder="Aéroport" autocomplete="off" required><div class="ac-drop-calc" id="ac-f-arr"></div></div><div class="puces" id="puces-f-arr"><button type="button" class="puce" data-role="f-arr" data-aer="CRL">&#x2708;&#xfe0f; Charleroi</button><button type="button" class="puce" data-role="f-arr" data-aer="BRU">&#x2708;&#xfe0f; Zaventem</button></div>
             <span class="f-aide">Tapez puis choisissez votre adresse dans la liste. Sinon, écrivez bien la commune.</span>
           </div>
           <div class="form-row">
             <div class="fg"><label class="fl" for="f-date" id="f-date-label">Date *</label><input type="date" class="fi" name="date" id="f-date" required></div>
             <div class="fg"><label class="fl" for="f-heure" id="f-heure-label">Heure de d&#xe9;collage *</label><input type="time" class="fi" name="heure" id="f-heure" required></div>
           </div>
-          <div class="fg" id="f-vol-bloc" style="display:none"><label class="fl" for="f-vol">Num&#xe9;ro de vol</label><input type="text" class="fi" name="vol" id="f-vol" placeholder="Ex: FR1234 &#x2014; pour suivre un &#xe9;ventuel retard" style="text-transform:uppercase"></div>
+          <div id="f-marge-place"><div class="fg" id="f-marge-bloc"><label class="fl" for="f-marge">Combien de temps avant le vol voulez-vous être à l'aéroport ? *</label>
+              <select class="fi" name="marge" id="f-marge">
+                <option value="">Choisissez</option>
+                <option value="90">1h30 avant</option>
+                <option value="120">2h00 avant (conseillé)</option>
+                <option value="150">2h30 avant</option>
+                <option value="180">3h00 avant (vols lointains)</option>
+              </select></div></div>
+          <div class="fg" id="f-vol-bloc" style="display:none"><label class="fl" for="f-vol">Num&#xe9;ro de vol *</label><input type="text" class="fi" name="vol" id="f-vol" placeholder="Ex: FR1234 &#x2014; pour suivre un &#xe9;ventuel retard" style="text-transform:uppercase"><label class="f-coche"><input type="checkbox" id="f-vol-inconnu"> Je n'ai pas encore mon numéro de vol</label></div>
           <div id="f-retour-bloc" style="display:none">
             <div class="f-trajet" id="f-trajet2" style="margin-bottom:14px"></div>
             <div class="form-row" style="margin-top:0">
               <div class="fg"><label class="fl" for="f-date-retour" id="f-date-retour-label">Date retour *</label><input type="date" class="fi" name="date_retour" id="f-date-retour"></div>
               <div class="fg"><label class="fl" for="f-heure-retour" id="f-heure-retour-label">Heure retour *</label><input type="time" class="fi" name="heure_retour" id="f-heure-retour"></div>
             </div>
-            <label class="f-coche"><input type="checkbox" id="f-retour-inconnu"> Je ne connais pas encore l'heure de ce trajet</label>
-            <div class="fg" id="f-vol-retour-bloc" style="margin-top:10px"><label class="fl" for="f-vol-retour">Num&#xe9;ro de vol (2e trajet)</label><input type="text" class="fi" name="vol_retour" id="f-vol-retour" placeholder="Ex: SN3725" style="text-transform:uppercase"></div>
+            <div class="fg" id="f-vol-retour-bloc" style="margin-top:14px;margin-bottom:8px"><label class="fl" for="f-vol-retour">Num&#xe9;ro de vol retour *</label><input type="text" class="fi" name="vol_retour" id="f-vol-retour" placeholder="Ex: SN3725" style="text-transform:uppercase"></div>
+            <div id="f-marge-place-retour" style="margin-top:14px;margin-bottom:8px"></div>
+            <label class="f-coche"><input type="checkbox" id="f-retour-inconnu"> <span id="f-retour-inconnu-txt">Je ne connais pas encore mon vol de retour</span></label>
+            <label class="f-coche"><input type="checkbox" id="f-retour-autre"> <span id="f-retour-autre-txt">Au retour, déposez-moi à une autre adresse</span></label>
+            <div class="fg" id="f-retour-adr-bloc" style="display:none;margin-top:6px"><label class="fl" for="f-retour-adr">Autre adresse *</label><div class="ac-wrap-calc"><input type="text" class="fi" id="f-retour-adr" placeholder="Rue, numéro et commune" autocomplete="off"><div class="ac-drop-calc" id="ac-f-ret"></div></div></div>
           </div>
-          <div class="fg"><label class="fl" for="f-passagers">Passagers *</label>
+          <div class="fg f-long"><label class="fl" for="f-passagers">Passagers *</label>
             <select class="fi" name="passagers" id="f-passagers" required>
               <option value="1">1 passager</option>
               <option value="2">2 passagers</option>
@@ -941,28 +981,11 @@ if(LANG)document.body.className+=' lg';
               <option value="7">7 passagers — Minivan (+15 à 20&#x20ac;)</option>
             </select>
           </div>
-          <div class="fg">
-            <button type="button" id="toggle-options-btn" onclick="toggleOptionsForm()" style="background:transparent;border:1px dashed var(--border2);border-radius:10px;padding:12px 16px;color:var(--or2);font-size:0.88rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%">
-              <span>+ Options suppl&#xe9;mentaires <span style="color:var(--gris);font-weight:400">(bagages, marge, si&#xe8;ge b&#xe9;b&#xe9;, v&#xe9;hicule...)</span></span>
-              <span id="toggle-options-icon">&#x25be;</span>
-            </button>
-          </div>
-          <div id="options-supplementaires" style="display:none">
+          <div class="f-trajet">Valises et enfants</div>
           <div class="form-row">
-            <div class="fg" id="f-marge-bloc">
-              <label class="fl" for="f-marge">Marge souhait&#xe9;e avant vol</label>
-              <select class="fi" name="marge" id="f-marge">
-                <option value="90">1h30 — Vols court-courriers</option>
-                <option value="120" selected>2h00 — Standard recommand&#xe9;</option>
-                <option value="150">2h30 — Vols long-courriers</option>
-                <option value="180">3h00 — Grande pr&#xe9;caution</option>
-              </select>
-              <span style="font-size:0.72rem;color:var(--gris);margin-top:5px;display:block">&#x26a0;&#xfe0f; Pr&#xe9;voyez plus de temps aux heures de pointe</span>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="fg"><label class="fl" for="f-bagages-grandes">Grandes valises</label>
+            <div class="fg"><label class="fl" for="f-bagages-grandes">Grandes valises *</label>
               <select class="fi" name="bagages_grandes" id="f-bagages-grandes">
+                <option value="">Choisissez</option>
                 <option value="0">Aucune</option>
                 <option value="1">1 grande valise</option>
                 <option value="2">2 grandes valises</option>
@@ -970,8 +993,9 @@ if(LANG)document.body.className+=' lg';
                 <option value="4">4+ grandes valises</option>
               </select>
             </div>
-            <div class="fg"><label class="fl" for="f-bagages-petites">Petites valises / cabine</label>
+            <div class="fg"><label class="fl" for="f-bagages-petites">Petites valises / cabine *</label>
               <select class="fi" name="bagages_petites" id="f-bagages-petites">
+                <option value="">Choisissez</option>
                 <option value="0">Aucune</option>
                 <option value="1">1 petite valise</option>
                 <option value="2">2 petites valises</option>
@@ -980,15 +1004,8 @@ if(LANG)document.body.className+=' lg';
               </select>
             </div>
           </div>
-          <div class="form-row">
-            <div class="fg"><label class="fl" for="f-equipement">&#xc9;quipement suppl&#xe9;mentaire</label>
-              <select class="fi" name="equipement" id="f-equipement">
-                <option value="aucun">Aucun</option>
-                <option value="ski">Mat&#xe9;riel ski / sport</option>
-                <option value="velo">V&#xe9;lo</option>
-              </select>
-            </div>
-            <div class="fg"><label class="fl" for="f-sieges-bebe">Si&#xe8;ge b&#xe9;b&#xe9; / enfant</label>
+          <div class="f-aide" id="f-veh-note" style="display:none;color:var(--or2)">🚐 Il faut un minivan pour toutes ces valises : le prix ci-dessus est adapté.</div>
+          <div class="fg"><label class="fl" for="f-sieges-bebe">Si&#xe8;ge b&#xe9;b&#xe9; / enfant</label>
               <select class="fi" name="sieges_bebe" id="f-sieges-bebe">
                 <option value="non">Pas besoin</option>
                 <option value="1bebe">1 si&#xe8;ge b&#xe9;b&#xe9; (0-13 kg)</option>
@@ -999,7 +1016,31 @@ if(LANG)document.body.className+=' lg';
                 <option value="mix">Combinaison (pr&#xe9;cisez en notes)</option>
               </select>
             </div>
+          <div class="f-trajet">Vos coordonnées</div>
+          <div class="form-row">
+            <div class="fg"><label class="fl" for="f-prenom">Prénom *</label><input type="text" class="fi" name="prenom" id="f-prenom" autocomplete="given-name" placeholder="Marie" required></div>
+            <div class="fg"><label class="fl" for="f-nom">Nom *</label><input type="text" class="fi" name="nom" id="f-nom" autocomplete="family-name" placeholder="Dupont" required></div>
           </div>
+          <div class="form-row">
+            <div class="fg"><label class="fl" for="f-tel">Téléphone *</label><input type="tel" class="fi" name="tel" id="f-tel" autocomplete="tel" placeholder="+32 471 ..." required></div>
+            <div class="fg"><label class="fl" for="f-email">Email (facultatif)</label><input type="email" class="fi" name="email" id="f-email" autocomplete="email" placeholder="marie@email.com"></div>
+          </div>
+          <div class="fg">
+            <button type="button" id="toggle-options-btn" onclick="toggleOptionsForm()" style="background:transparent;border:1px dashed var(--border2);border-radius:10px;padding:12px 16px;color:var(--or2);font-size:0.88rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%">
+              <span>+ Options suppl&#xe9;mentaires <span style="color:var(--gris);font-weight:400">(ski, v&#xe9;lo, minivan, remarque...)</span></span>
+              <span id="toggle-options-icon">&#x25be;</span>
+            </button>
+          </div>
+          <div id="options-supplementaires" style="display:none">
+          <div class="form-row">
+            <div class="fg"><label class="fl" for="f-equipement">&#xc9;quipement suppl&#xe9;mentaire</label>
+              <select class="fi" name="equipement" id="f-equipement">
+                <option value="aucun">Aucun</option>
+                <option value="ski">Mat&#xe9;riel ski / sport</option>
+                <option value="velo">V&#xe9;lo</option>
+              </select>
+            </div>
+                      </div>
           <div class="form-row">
             <div class="fg"><label class="fl" for="f-vehicule-pref">V&#xe9;hicule pr&#xe9;f&#xe9;r&#xe9;</label>
               <select class="fi" name="vehicule_pref" id="f-vehicule-pref">
@@ -1439,7 +1480,8 @@ function calcPrixPerime(recalculer){
   var r=document.getElementById('calc-result');
   var vu=r&&r.classList.contains('show');
   if(r)r.classList.remove('show');
-  window._calcResult=null;
+  calcMessage('');
+  window._calcResult=null;window._trajetChoisi=false;
   if(vu&&recalculer)calculerPrix(true);
 }
 function setCalcVeh(v){
@@ -1494,6 +1536,7 @@ function acNumCalc(q){var m=String(q).match(/(?:^|[\s,])(\d{1,3}[a-zA-Z]?)(?=[\s
 function acMsgCalc(drop,txt){drop.innerHTML='<div class="ac-item-calc" style="pointer-events:none;opacity:0.75"><div class="ac-sub-calc">'+txt+'</div></div>';drop.style.display='block';}
 var adrChoisie={}; /* adresses reellement choisies dans la liste */
 var AC_ROLES={
+  'f-ret':['f-retour-adr','ac-f-ret'],
   'f-dep':['f-depart','ac-f-dep'],
   'f-arr':['f-arrivee','ac-f-arr'],
   dep:['calc-depart','ac-calc-dep'],
@@ -1595,6 +1638,7 @@ async function acChoisirCalc(role,i){
   if(lat==null||lon==null)return; /* sera localisée au calcul du prix */
   calcCoords[role]=_calerAeroport({lat:+lat,lon:+lon},full);
   recentsAjouter({full:full,main:it.main,sub:it.sub,lat:+lat,lon:+lon});
+  if(role==='dep'||role==='arr')majPucesCalc();
   if(role.indexOf('f-')!==0&&calcCoords.dep&&calcCoords.arr)calcDistanceAuto();
 }
 /* compatibilité : ancienne fonction de sélection */
@@ -1602,6 +1646,31 @@ function acSelCalc(role,el){
   var lat=parseFloat(el.getAttribute('data-lat')),lon=parseFloat(el.getAttribute('data-lon'));
   acItemsCalc[role]=[{full:el.getAttribute('data-display'),main:el.getAttribute('data-display'),lat:lat,lon:lon,src:'osm'}];
   acChoisirCalc(role,0);
+}
+/* boutons Charleroi / Zaventem : visibles sous la case de l'aeroport */
+function majPuces(d,a,sens){
+  document.getElementById('puces-'+d).style.display=sens==='atterrissage'?'':'none';
+  document.getElementById('puces-'+a).style.display=sens==='decollage'?'':'none';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.puce');if(!b)return;
+  var L=LIEUX.find(function(x){return x[0].indexOf('('+b.dataset.aer+')')>0;}),r=b.dataset.role;
+  acReinitRole(r);
+  acItemsCalc[r]=[{main:L[0],sub:'Aéroport',full:L[0],lat:L[1],lon:L[2],src:'lieu',type:'aeroport'}];
+  acChoisirCalc(r,0);majPucesCalc();
+});
+['calc-depart','calc-arrivee'].forEach(function(i){['input','change'].forEach(function(v){document.getElementById(i).addEventListener(v,majPucesCalc);});});
+/* « Je pars » <-> « Je reviens » : l'aeroport change de case tout seul */
+function remettreAeroport(d,a,sens){
+  if(sens==='prive')return false;
+  var D=document.getElementById(AC_ROLES[d][0]),A=document.getElementById(AC_ROLES[a][0]);
+  var dA=texteAeroport(D.value),aA=texteAeroport(A.value);
+  if(!(sens==='decollage'?dA&&!aA:aA&&!dA))return false;
+  var t=D.value;D.value=A.value;A.value=t;
+  t=calcCoords[d];calcCoords[d]=calcCoords[a];calcCoords[a]=t;
+  t=adrChoisie[d];adrChoisie[d]=adrChoisie[a];adrChoisie[a]=t;
+  if(d==='dep'){window._calcKm=null;window._calcDur=null;}
+  return true;
 }
 /* une adresse tapée sans la choisir dans la liste est localisée automatiquement */
 async function acLocaliserSiBesoin(role){
@@ -1644,20 +1713,29 @@ function distDepuisBase(pt){
   return Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*1.25); // x1,25 = correction route
 }
 
+/* message sous le bouton, dans la page (plus de fenetre qui bloque) */
+function calcMessage(t){
+  var b=document.getElementById('calc-msg');b.innerHTML='';b.classList.toggle('show',!!t);if(!t)return;
+  String(t).split('\n\n').forEach(function(x){var p=document.createElement('p');p.textContent=x;b.appendChild(p);});
+  b.scrollIntoView({behavior:'instant',block:'center'});
+}
 async function calculerPrix(sansDefiler){
+  deduireTrajet();
   const btn=document.getElementById('calc-btn'),load=document.getElementById('calc-loading');
   const result=document.getElementById('calc-result');
+  calcMessage('');
   if(!document.getElementById('calc-depart').value.trim()||!document.getElementById('calc-arrivee').value.trim()){
-    alert("Veuillez entrer les adresses de départ et d\'arrivée.");return;
+    calcMessage("Veuillez entrer les adresses de départ et d\'arrivée.");return;
   }
+  if(document.getElementById('calc-genre').value==='aeroport'&&!caseAeroport('dep')&&!caseAeroport('arr')){calcMessage("Il manque l'aéroport : touchez Charleroi ou Zaventem sous une adresse, ou écrivez-en un autre.\n\nPas d'avion ? Choisissez « Trajet privé » en haut.");return;}
   const oubli=(!calcCoords.dep&&adresseIncomplete(document.getElementById('calc-depart').value))||(!calcCoords.arr&&adresseIncomplete(document.getElementById('calc-arrivee').value));
-  if(oubli){alert(oubli+"\n\nPlusieurs communes ont des rues du même nom : sans la commune, le prix serait faux.");return;}
+  if(oubli){calcMessage(oubli+"\n\nPlusieurs communes ont des rues du même nom : sans la commune, le prix serait faux.");return;}
   btn.style.display='none';load.style.display='block';
   /* adresse tapée sans être choisie dans la liste : on la localise automatiquement */
   const dep=await acLocaliserSiBesoin('dep'),arr=await acLocaliserSiBesoin('arr');
   if(!dep||!arr){
     btn.style.display='inline-flex';load.style.display='none';
-    alert("Nous n'avons pas pu situer "+(!dep?"l'adresse de départ":"l'adresse d'arrivée")+".\n\nChoisissez-la dans la liste qui s'affiche pendant la frappe, ou appelez-nous au 0471 69 26 50 : nous vous donnons le prix tout de suite.");
+    calcMessage("Nous n'avons pas pu situer "+(!dep?"l'adresse de départ":"l'adresse d'arrivée")+".\n\nChoisissez-la dans la liste qui s'affiche pendant la frappe, ou appelez-nous au 0471 69 26 50 : nous vous donnons le prix tout de suite.");
     return;
   }
   try{
@@ -1669,17 +1747,18 @@ async function calculerPrix(sansDefiler){
     if(!km){throw new Error('Distance non calculée');}
     if(km>400){
       btn.style.display='block';load.style.display='none';
-      alert("La distance calcul\u00e9e ("+km+" km) semble anormale.\n\nV\u00e9rifiez que vous avez bien s\u00e9lectionn\u00e9 vos adresses dans la liste d\u00e9roulante. Si le trajet est r\u00e9ellement aussi long, appelez-nous au 0471 69 26 50 pour un devis sur mesure.");
+      calcMessage("La distance calcul\u00e9e ("+km+" km) semble anormale.\n\nV\u00e9rifiez que vous avez bien s\u00e9lectionn\u00e9 vos adresses dans la liste d\u00e9roulante. Si le trajet est r\u00e9ellement aussi long, appelez-nous au 0471 69 26 50 pour un devis sur mesure.");
       return;
     }
-    const type=document.getElementById('calc-type').value;
+    const choix=document.getElementById('calc-type').value;
+    const type='aller'; /* on calcule l'aller ; l'aller-retour vaut toujours deux fois l'aller */
     const veh=document.getElementById('calc-veh').value;
     const isTalento=veh==='talento';
     const isAR=(type==='ar-jour'||type==='ar-diff');
     const retour=await _retourDifferent(type,dep,arr);
     if(retour&&retour.erreur){
       btn.style.display='inline-flex';load.style.display='none';
-      alert((retour.erreur==='adresse'?"Nous n'avons pas pu situer l'adresse du trajet retour. Choisissez-la dans la liste qui s'affiche pendant la frappe":"Le trajet retour semble anormalement long. Vérifiez son adresse")+", ou appelez-nous au 0471 69 26 50.");
+      calcMessage((retour.erreur==='adresse'?"Nous n'avons pas pu situer l'adresse du trajet retour. Choisissez-la dans la liste qui s'affiche pendant la frappe":"Le trajet retour semble anormalement long. Vérifiez son adresse")+", ou appelez-nous au 0471 69 26 50.");
       return;
     }
     const typeLabel={aller:'Aller simple','ar-jour':'Aller-retour même jour','ar-diff':'Aller-retour date différente'}[type];
@@ -1695,7 +1774,7 @@ async function calculerPrix(sansDefiler){
       const dBase=distDepuisBase(dep);
       if(dBase!==null && dBase>RAYON_PRIVE){
         btn.style.display='block';load.style.display='none';
-        alert("Ce d\u00e9part est situ\u00e9 \u00e0 plus de "+RAYON_PRIVE+" km de notre base.\n\nPour ce trajet, contactez-nous directement au 0471 69 26 50 : nous \u00e9tablirons un devis sur mesure.");
+        calcMessage("Ce d\u00e9part est situ\u00e9 \u00e0 plus de "+RAYON_PRIVE+" km de notre base.\n\nPour ce trajet, contactez-nous directement au 0471 69 26 50 : nous \u00e9tablirons un devis sur mesure.");
         return;
       }
       const loin=(dBase!==null && dBase>RAYON_PROCHE);
@@ -1723,14 +1802,14 @@ async function calculerPrix(sansDefiler){
       const prixAller=prixFixe;
       prix=isAR?prixAller+(retour?await _prixRetour(retour,isTalento):prixAller):prixAller;
       detail='';
-      if(type==='ar-diff')detail+='<strong>A/R date différente :</strong> Acompte à l\'aller, solde au retour.<br>';
+      if(type==='ar-diff')detail+='<strong>Aller-retour date différente :</strong> Acompte à l\'aller, solde au retour.<br>';
       detail+='<br><span style="color:var(--or2);font-weight:600">✓ Inclus dans le prix :</span><br>\n🏠 Prise en charge à domicile · ✈️ Dépôt à l&#39;aéroport<br>\n🚶 Accompagnement jusqu&#39;au terminal · 🕐 Attente &amp; accompagnement au retour<br>\n💧 Bouteilles d&#39;eau offertes aller &amp; retour';
     } else {
       // Calcul normal au km avec tarif basé sur distance totale
       const prixAller=await _prixTrajet(dep,arr,km,isTalento);
       prix=isAR?prixAller+(retour?await _prixRetour(retour,isTalento):prixAller):prixAller;
       detail='';
-      if(type==='ar-diff')detail+='<strong>A/R date différente :</strong> Acompte à l\'aller, solde au retour.<br>';
+      if(type==='ar-diff')detail+='<strong>Aller-retour date différente :</strong> Acompte à l\'aller, solde au retour.<br>';
       detail+='<br><span style="color:var(--or2);font-weight:600">✓ Inclus dans le prix :</span><br>\n🏠 Prise en charge à domicile · ✈️ Dépôt à l&#39;aéroport<br>\n🚶 Accompagnement jusqu&#39;au terminal · 🕐 Attente &amp; accompagnement au retour<br>\n💧 Bouteilles d&#39;eau offertes aller &amp; retour';
     }
     if(service!=='prive'){
@@ -1738,7 +1817,11 @@ async function calculerPrix(sansDefiler){
       document.getElementById('calc-price-label').textContent=typeLabel+' · Prix fixe TTC';
       document.getElementById('calc-detail').innerHTML=detail;
     }
-    window._calcResult={prix,type,km,dur:window._calcDur||0,
+    document.getElementById('calc-price-ar').textContent=(2*prix)+' €';
+    document.getElementById('calc-price-label').textContent='Prix fixe TTC';
+    if(service!=='prive')document.getElementById('calc-detail').insertAdjacentHTML('beforeend','<br><strong>Aller-retour date différente :</strong> Acompte à l\'aller, solde au retour.');
+    document.getElementById('calc-trajet-type').textContent=service==='prive'?'🚗 Trajet privé':document.getElementById('calc-sens').value==='atterrissage'?"🛬 De l'aéroport à votre adresse":"✈️ Vers l'aéroport";
+    window._calcResult={prix:choix==='aller'?prix:2*prix,prixAller:prix,type:choix,km,dur:window._calcDur||0,
       dep:document.getElementById('calc-depart').value,
       arr:document.getElementById('calc-arrivee').value,
       dateAller:document.getElementById('calc-date-aller')?.value||'',
@@ -1752,15 +1835,60 @@ async function calculerPrix(sansDefiler){
     result.classList.add('show');
     if(!sansDefiler)result.scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){
-    alert("Impossible de calculer la distance. Vérifiez les adresses ou contactez-nous au 0471 69 26 50.");
+    calcMessage("Impossible de calculer la distance. Vérifiez les adresses ou contactez-nous au 0471 69 26 50.");
   }
   btn.style.display='inline-flex';load.style.display='none';
 }
 
-function prefillForm(){
-  if(!window._calcResult)return;
-  var r=window._calcResult;
+/* le client touche « Aller simple » ou « Aller-retour » */
+function choisirTrajet(t){
+  var c=window._calcResult;if(!c)return;
+  document.getElementById('calc-type').value=t;c.type=t;c.prix=t==='aller'?c.prixAller:2*c.prixAller;
+  window._trajetChoisi=true;prefillForm();
+}
+/* aeroport au depart, a l'arrivee, ou nulle part : le site le comprend tout seul */
+function caseAeroport(role){
+  var t=document.getElementById(AC_ROLES[role][0]).value,n=geoNorm(t),p=calcCoords[role];
+  if(/^(rue|avenue|av|chaussee|route|boulevard|bd|place|allee|hotel|parking|\d)/.test(n))return false;
+  if(/^(zaventem|1930 zaventem|zaventem 1930|bru|crl)$/.test(n)||texteAeroport(t))return true;
+  return !!p&&_estAeroport(p)&&/(aeroport|airport|luchthaven)/.test(n);
+}
+function majGenre(g){
+  var x=document.getElementById('calc-genre');if(g)x.value=g;var prive=x.value==='prive';
+  document.querySelectorAll('#calc-genre-grid .calc-type-btn').forEach(function(b){b.classList.toggle('active',b.dataset.genre===x.value);});
+  document.getElementById('calc-genre-aide').textContent=prive?"Restaurant, gare, hôpital, rendez-vous, soirée — d'une adresse à une autre, dans un rayon de 40 km. À partir de 45 € l'aller.":"Zaventem, Charleroi ou tout autre aéroport — avec suivi de vol inclus.";
+  ['calc-depart','calc-arrivee'].forEach(function(i){document.getElementById(i).placeholder=prive?'Rue, numéro et commune':'Adresse ou aéroport';});
+  majPucesCalc();
+}
+document.getElementById('calc-genre-grid').addEventListener('click',function(e){
+  var b=e.target.closest('[data-genre]');if(!b)return;
+  /* passage en prive : un aeroport deja choisi ne convient plus */
+  if(b.dataset.genre==='prive')['dep','arr'].forEach(function(r){if(caseAeroport(r)){document.getElementById(AC_ROLES[r][0]).value='';acReinitRole(r);}});
+  calcPrixPerime(false);majGenre(b.dataset.genre);
+});
+function deduireTrajet(){
+  [['dep','calc-depart'],['arr','calc-arrivee']].forEach(function(x){ /* « Zaventem » tout court = l'aeroport */
+    var e=document.getElementById(x[1]),n=geoNorm(e.value);
+    var a=/^(zaventem|1930 zaventem|zaventem 1930|bru)$/.test(n)?'BRU':n==='crl'?'CRL':'';if(!a)return;
+    var L=LIEUX.find(function(l){return l[0].indexOf('('+a+')')>0;});e.value=L[0];calcCoords[x[0]]={lat:L[1],lon:L[2]};adrChoisie[x[0]]=L[0];window._calcKm=null;
+  });
+  var d=caseAeroport('dep'),a=caseAeroport('arr');
+  var plein=document.getElementById('calc-depart').value.trim()&&document.getElementById('calc-arrivee').value.trim();
+  if(d||a)majGenre('aeroport'); /* un aeroport dans les adresses : toujours le tarif aeroport */
+  document.getElementById('calc-service').value=d||a?'aeroport':plein?'prive':document.getElementById('calc-genre').value;
+  document.getElementById('calc-sens').value=d&&!a?'atterrissage':'decollage';
+}
+function majPucesCalc(){
+  var prive=document.getElementById('calc-genre').value==='prive';
+  document.getElementById('puces-dep').style.display=prive||caseAeroport('arr')?'none':'';
+  document.getElementById('puces-arr').style.display=prive||caseAeroport('dep')?'none':'';
+}
+function prefillForm(sansDefiler){
+  deduireTrajet();
   var lu=function(id){var e=document.getElementById(id);return e?e.value:'';};
+  /* tout est relu dans le calculateur, meme si le client n'a pas clique sur « Calculer » */
+  var r={type:lu('calc-type')||'aller',dep:lu('calc-depart'),arr:lu('calc-arrivee'),passagers:lu('calc-passagers'),bagagesGrandes:lu('calc-bagages-grandes'),bagagesPetites:lu('calc-bagages-petites'),veh:lu('calc-veh'),
+    retourTexte:window._calcResult?window._calcResult.retourTexte:retourDifferentTexte()};
   /* valeurs relues maintenant : le client a pu les remplir apres le calcul */
   r.dateAller=lu('calc-date-aller');r.heureAller=lu('calc-heure-aller');
   r.sens=lu('calc-service')==='prive'?'prive':(lu('calc-sens')||'decollage');
@@ -1770,33 +1898,110 @@ function prefillForm(){
   // Pré-remplir adresses
   var fd=document.getElementById('f-depart');if(fd)fd.value=r.dep;
   var fa=document.getElementById('f-arrivee');if(fa)fa.value=r.arr;
-  var fd2=document.getElementById('f-date');if(fd2)fd2.value=r.dateAller;
-  var fh=document.getElementById('f-heure');if(fh)fh.value=r.heureAller;
+  var fd2=document.getElementById('f-date');if(fd2&&r.dateAller)fd2.value=r.dateAller;
+  var fh=document.getElementById('f-heure');if(fh&&r.heureAller)fh.value=r.heureAller;
   setFormSens(r.sens);
   var fp=document.getElementById('f-passagers');if(fp&&r.passagers)fp.value=r.passagers;
-  var fbg=document.getElementById('f-bagages-grandes');if(fbg&&r.bagagesGrandes)fbg.value=r.bagagesGrandes;
-  var fbp=document.getElementById('f-bagages-petites');if(fbp&&r.bagagesPetites)fbp.value=r.bagagesPetites;
-  var fn=document.querySelector('#reservation [name="notes"]');
-  if(fn){
-    fn.value=fn.value.replace(/(^|\n)Trajet retour : [^\n]*/,'').trim();
-    if(r.retourTexte)fn.value=(fn.value?fn.value+'\n':'')+'Trajet retour : '+r.retourTexte;
-  }
-  var fv=document.getElementById('f-vehicule-pref');if(fv&&r.veh)fv.value=r.veh==='talento'?'minivan':'berline';
-  // Ouvrir les options si des données optionnelles ont été pré-remplies
-  if((r.bagagesGrandes&&r.bagagesGrandes!=='0')||(r.bagagesPetites&&r.bagagesPetites!=='0')||r.veh){
-    var optBox=document.getElementById('options-supplementaires');
-    var optIcon=document.getElementById('toggle-options-icon');
-    if(optBox){optBox.style.display='block';if(optIcon)optIcon.innerHTML='&#x25b4;';}
-  }
   // Pré-remplir type de course et 2e trajet
   setFormType(r.type==='aller'?'aller':'ar');
   if(r.type!=='aller'){
-    document.getElementById('f-date-retour').value=r.type==='ar-jour'?r.dateAller:r.dateRetourDiff;
-    document.getElementById('f-heure-retour').value=r.type==='ar-jour'?r.heureRetourJour:r.heureRetourDiff;
+    var dr=document.getElementById('f-date-retour');window._memeJour=r.type==='ar-jour';
+    if(window._memeJour)dr.value=document.getElementById('f-date').value;else if(r.dateRetourDiff)dr.value=r.dateRetourDiff;
+    var hr=r.type==='ar-jour'?r.heureRetourJour:r.heureRetourDiff,inc=document.getElementById('f-retour-inconnu');
+    if(hr&&inc.checked){inc.checked=false;inc.dispatchEvent(new Event('change'));}
+    if(hr)document.getElementById('f-heure-retour').value=hr;
   }
+  _trajetRepris=trajetDuFormulaire();
+  trajetEnCourt(true);
   // Aller droit au formulaire (et pas aux numeros de contact)
-  setTimeout(function(){defilerVers(document.querySelector('#reservation .form-wrap'));},60);
+  if(!sansDefiler)setTimeout(function(){defilerVers(document.querySelector('#reservation .form-wrap'));},60);
 }
+
+/* trajet deja rempli dans le calculateur : une carte au lieu de six questions */
+function trajetEnCourt(oui){
+  var f=document.getElementById('resa-form'),v=function(i){return document.getElementById(i).value.trim();};
+  oui=!!oui&&!adresseIncomplete(v('f-depart'))&&!adresseIncomplete(v('f-arrivee'));
+  f.classList.toggle('court',oui);if(!oui)return;
+  var actif=function(r){return document.querySelector('#'+r+' .form-type-btn.active').textContent.trim();};
+  f.classList.toggle('a-choisir',!window._trajetChoisi);
+  var d=function(t,k){return '<div'+(k?' class="'+k+'"':'')+'>'+escHtml(t)+'</div>';},x=retourAilleurs();
+  document.getElementById('f-resume').innerHTML=d('Votre trajet','fr-t')+d(actif('form-sens-row'))+d(v('f-depart')+' → '+v('f-arrivee'))+(v('f-type')==='ar'?d(actif('form-type-row'))+(x?d(x.join(' → ')):''):'')
+    +d(v('f-passagers')+' passager'+(v('f-passagers')>1?'s':''))+'<div class="fr-p" id="fr-prix"></div><button type="button" onclick="trajetEnCourt(false)">Modifier le trajet</button>';
+  majPrixCarte();
+}
+function majPrixCarte(){
+  var o=lireDemandeTarif(),note=document.getElementById('f-veh-note'),pass=parseInt(document.getElementById('f-passagers').value)||1;
+  note.style.display=pass<4&&o.minivan&&document.getElementById('f-vehicule-pref').value!=='minivan'?'':'none';
+  if(!document.getElementById('fr-prix'))return;
+  var n=window._prixCarte=(window._prixCarte||0)+1;
+  tarifMemorise().then(function(c){
+    var e=document.getElementById('fr-prix');if(!e||n!==window._prixCarte)return;
+    e.textContent=c&&c.prix&&c.km<=400?c.prix+' €':'';
+  });
+}
+['f-bagages-grandes','f-vehicule-pref','f-passagers','f-retour-autre','f-retour-adr'].forEach(function(i){document.getElementById(i).addEventListener('change',majPrixCarte);});
+document.getElementById('f-retour-autre').addEventListener('change',function(){document.getElementById('f-retour-adr-bloc').style.display=this.checked?'':'none';});
+/* ===== NE RIEN FAIRE RETAPER AU CLIENT =====
+   Quel que soit le chemin (menu, defilement), le trajet du calculateur arrive dans la reservation,
+   sauf si le client a deja rempli ou modifie le trajet lui-meme. */
+var CHAMPS_TRAJET=['f-depart','f-arrivee'],_trajetRepris='';
+function trajetDuFormulaire(){return CHAMPS_TRAJET.concat(['f-type','f-sens','f-passagers']).map(function(i){return document.getElementById(i).value;}).join('|');}
+function retourDifferentTexte(){
+  var v=function(i){var e=document.getElementById(i);return e?e.value.trim():'';},t=v('calc-type'),x=t==='ar-jour'?'jour':t==='ar-diff'?'diff':'';
+  var b=x&&document.querySelector('#calc-retour-'+x+'-type .calc-type-btn.active');
+  if(!b||b.dataset.val!=='diff')return '';
+  var d=v('calc-dep-retour-'+x),a=v('calc-arr-retour-'+x);
+  return d||a?(d||v('calc-arrivee'))+' → '+(a||v('calc-depart')):'';
+}
+function reprendreCalcul(){
+  var v=function(i){return document.getElementById(i).value.trim();};
+  if(!v('calc-depart')&&!v('calc-arrivee'))return;
+  if(document.getElementById('resa-form').style.display==='none')return; /* resume ou confirmation a l'ecran */
+  if(CHAMPS_TRAJET.some(v)&&trajetDuFormulaire()!==_trajetRepris)return;
+  prefillForm(true);
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a');if(!a)return;
+  if(a.getAttribute('href')==='#reservation'&&!a.closest('#calc-result'))reprendreCalcul();
+  if(a.hasAttribute('lang'))garderSaisie();
+});
+if('IntersectionObserver' in window)new IntersectionObserver(function(l){if(l[0].isIntersecting)reprendreCalcul();}).observe(document.getElementById('resa-form'));
+
+/* Changement de langue : la page se recharge, la saisie suit (dans cet onglet seulement, effacee des la reprise) */
+var CLE_SAISIE='fm_saisie';
+function champsSaisie(){return document.querySelectorAll('#calculateur input,#calculateur select,#resa-form input:not(#f-site-web),#resa-form select,#resa-form textarea');}
+function garderSaisie(){
+  try{
+    var o={};champsSaisie().forEach(function(e){var k=e.id||e.name;if(k)o[k]=e.type==='checkbox'?e.checked:e.value;});
+    if(document.getElementById('form-success').classList.contains('show'))return; /* demande deja envoyee */
+    if(!['calc-depart','calc-arrivee','f-prenom','f-nom','f-tel','f-depart','f-arrivee'].some(function(k){return o[k];}))return;
+    var ret={};['jour','diff'].forEach(function(x){var b=document.querySelector('#calc-retour-'+x+'-type .calc-type-btn.active');ret[x]=b?b.dataset.val:'';});
+    sessionStorage.setItem(CLE_SAISIE,JSON.stringify({champs:o,coords:calcCoords,choisies:adrChoisie,retour:ret,prix:!!window._calcResult,court:document.getElementById('resa-form').classList.contains('court'),choisi:!!window._trajetChoisi,repris:_trajetRepris===trajetDuFormulaire(),options:document.getElementById('options-supplementaires').style.display!=='none'}));
+  }catch(_){}
+}
+function reprendreSaisie(){
+  var m;try{m=JSON.parse(sessionStorage.getItem(CLE_SAISIE));sessionStorage.removeItem(CLE_SAISIE);}catch(_){}
+  if(!m||!m.champs)return;
+  var o=m.champs,clic=function(q){var b=document.querySelector(q);if(b)b.click();};
+  clic('#calc-service-grid [data-svc="'+(o['calc-service']==='prive'?'prive':'aeroport')+'"]');
+  clic('#calc-type-grid [data-val="'+(o['calc-type']||'aller')+'"]');
+  clic('#calc-sens-grid [data-sens="'+(o['calc-sens']||'decollage')+'"]');
+  ['jour','diff'].forEach(function(x){if(m.retour[x]==='diff')clic('#calc-retour-'+x+'-type [data-val="diff"]');});
+  setFormType(o['f-type']==='ar'?'ar':'aller');setFormSens(o['f-sens']);
+  champsSaisie().forEach(function(e){
+    var k=e.id||e.name;if(!(k in o))return;
+    if(e.type==='checkbox'){e.checked=o[k];e.dispatchEvent(new Event('change'));}else e.value=o[k];
+  });
+  setCalcVeh(o['calc-veh']||'seat');checkCapacite();
+  calcCoords=m.coords||calcCoords;adrChoisie=m.choisies||adrChoisie;
+  if(m.options)document.getElementById('options-supplementaires').style.display='block';
+  document.getElementById('calc-type').value=o['calc-type']||'aller';
+  if(m.repris)_trajetRepris=trajetDuFormulaire();
+  document.getElementById('f-retour-adr-bloc').style.display=o['f-retour-autre']?'':'none';
+  window._trajetChoisi=m.choisi;majGenre();trajetEnCourt(m.court);
+  if(m.prix)calculerPrix(true).then(function(){trajetEnCourt(document.getElementById('resa-form').classList.contains('court'));});else if(calcCoords.dep&&calcCoords.arr)calcDistanceAuto();
+}
+window.addEventListener('load',reprendreSaisie);
 
 // ===== FORMULAIRE =====
 function toggleOptionsForm(){
@@ -1820,26 +2025,32 @@ function setFormSens(v){
 }
 /* chaque question dit exactement ce qu'on attend, selon le sens et le nombre de trajets */
 var LIBELLES={
-  decollage:{t1:"Vers l'aéroport",t2:"Retour de l'aéroport",dep:'Où venons-nous vous chercher ? *',arr:"Aéroport de destination *",phD:'Rue, numéro et commune',phA:'Ex : Aéroport de Charleroi',d:'Date du départ *',h:'Heure de décollage *',d2:'Date du retour *',h2:"Heure d'atterrissage au retour *"},
-  atterrissage:{t1:"De l'aéroport à votre adresse",t2:"Vers l'aéroport",dep:'À quel aéroport atterrissez-vous ? *',arr:'Où vous déposons-nous ? *',phD:'Ex : Aéroport de Charleroi',phA:'Rue, numéro et commune',d:"Date d'atterrissage *",h:"Heure d'atterrissage *",d2:'Date de votre départ *',h2:'Heure de décollage *'},
-  prive:{t1:'Aller',t2:'Retour',dep:'Adresse de départ *',arr:"Adresse d'arrivée *",phD:'Rue, numéro et commune',phA:'Rue, numéro et commune',d:'Date *',h:'Heure de prise en charge *',d2:'Date du retour *',h2:'Heure de prise en charge au retour *'}
+  decollage:{T1:"Aller : vers l'aéroport",T2:"Retour : depuis l'aéroport",t1:"Vers l'aéroport",t2:"Retour de l'aéroport",dep:'Où venons-nous vous chercher ? *',arr:"Aéroport de destination *",phD:'Rue, numéro et commune',phA:'Ex : Aéroport de Charleroi',d:'Date du départ *',h:'Heure de décollage *',d2:'Date du retour *',h2:"Heure d'atterrissage au retour *"},
+  atterrissage:{T1:"Aller : de l'aéroport à votre adresse",T2:"Retour : vers l'aéroport",t1:"De l'aéroport à votre adresse",t2:"Vers l'aéroport",dep:'À quel aéroport atterrissez-vous ? *',arr:'Où vous déposons-nous ? *',phD:'Ex : Aéroport de Charleroi',phA:'Rue, numéro et commune',d:"Date d'atterrissage *",h:"Heure d'atterrissage *",d2:'Date du vol retour *',h2:'Heure de décollage du vol retour *'},
+  prive:{T1:'Aller',T2:'Retour',t1:'Aller',t2:'Retour',dep:'Adresse de départ *',arr:"Adresse d'arrivée *",phD:'Rue, numéro et commune',phA:'Rue, numéro et commune',d:'Date *',h:'Heure de prise en charge *',d2:'Date du retour *',h2:'Heure de prise en charge au retour *'}
 };
 function majLibellesFormulaire(){
   var g=function(id){return document.getElementById(id);};
   var sens=g('f-sens').value,ar=g('f-type').value==='ar',L=LIBELLES[sens];
-  g('f-sens-label').textContent=ar?'Votre premier trajet':'Votre trajet';
+  g('f-sens-label').textContent='Votre trajet';
   g('f-trajet1').style.display=ar?'block':'none';
-  g('f-trajet1').textContent='Trajet 1 : '+L.t1;g('f-trajet2').textContent='Trajet 2 : '+L.t2;
+  g('f-trajet1').textContent=L.T1;g('f-trajet2').textContent=L.T2;
   g('f-depart-label').textContent=L.dep;g('f-arrivee-label').textContent=L.arr;
   g('f-depart').placeholder=L.phD;g('f-arrivee').placeholder=L.phA;
   g('f-date-label').textContent=L.d;g('f-heure-label').textContent=L.h;
   g('f-date-retour-label').textContent=L.d2;g('f-heure-retour-label').textContent=L.h2;
-  g('f-marge-bloc').style.display=sens==='decollage'?'':'none';
+  majPuces('f-dep','f-arr',sens);
+  if(g('resa-form').classList.contains('court'))trajetEnCourt(true);
+  g('f-marge-bloc').style.display=sens==='decollage'||(sens==='atterrissage'&&ar)?'':'none';
+  /* depart : temps d'avance. Atterrissage : numero de vol, pour suivre l'avion */
   g('f-vol-bloc').style.display=sens==='atterrissage'?'':'none';
-  g('f-vol-retour-bloc').style.display=sens==='prive'?'none':'';
+  g('f-vol-retour-bloc').style.display=sens==='decollage'?'':'none';
+  g(sens==='atterrissage'?'f-marge-place-retour':'f-marge-place').appendChild(g('f-marge-bloc'));
+  g('f-retour-inconnu-txt').textContent=sens==='decollage'?'Je ne connais pas encore mon vol de retour':"Je ne connais pas encore l'heure du retour";
+  g('f-retour-autre-txt').textContent=sens==='atterrissage'?'Au retour, venez me chercher à une autre adresse':'Au retour, déposez-moi à une autre adresse';
   var hint=g('f-sens-hint');
   hint.textContent=sens==='atterrissage'
-    ?(ar?"Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport plus tard. Vous voulez seulement rentrer chez vous ? Choisissez « Un seul trajet ».":"Nous venons vous chercher à l'aéroport : nous suivons votre vol et vous attendons à la sortie.")
+    ?(ar?"Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport plus tard. Vous voulez seulement rentrer chez vous ? Choisissez « Aller simple ».":"Nous venons vous chercher à l'aéroport : nous suivons votre vol et vous attendons à la sortie.")
     :sens==='prive'?'Gare, restaurant, hôpital, rendez-vous… sans vol à prendre.'
     :(ar?"Nous vous conduisons à l'aéroport, puis nous venons vous rechercher à votre retour.":"Nous vous conduisons à l'aéroport pour votre départ.");
 }
@@ -1875,6 +2086,7 @@ function effacerErreur(el){
 }
 function montrerErreur(id,msg){
   var el=document.getElementById(id);effacerErreur(el);
+  if(el.closest('.f-long'))trajetEnCourt(false);
   el.classList.add('f-ko');el.setAttribute('aria-invalid','true');
   var m=document.createElement('span');m.className='f-err';m.setAttribute('role','alert');m.textContent=msg;
   (el.closest('.ac-wrap-calc')||el).insertAdjacentElement('afterend',m);
@@ -1886,6 +2098,13 @@ function controlerFormulaire(){
   form.querySelectorAll('.fi').forEach(effacerErreur);
   var ko=function(id,m){if(!err.some(function(x){return x[0]===id;}))err.push([id,m]);};
   var sens=v('f-sens'),ar=v('f-type')==='ar',L=LIBELLES[sens];
+  var inc=document.getElementById('f-retour-inconnu').checked;
+  if((sens==='decollage'||(sens==='atterrissage'&&ar))&&!v('f-marge'))ko('f-marge',"Choisissez combien de temps à l'avance vous voulez être à l'aéroport.");
+  if(sens==='atterrissage'&&!v('f-vol')&&!document.getElementById('f-vol-inconnu').checked)ko('f-vol','Indiquez le numéro de vol, ou cochez la case juste en dessous.');
+  if(sens==='decollage'&&ar&&!v('f-vol-retour')&&!inc)ko('f-vol-retour','Indiquez le numéro de vol retour, ou cochez la case juste en dessous.');
+  if(!v('f-bagages-grandes'))ko('f-bagages-grandes','Indiquez le nombre, ou « Aucune ».');
+  if(!v('f-bagages-petites'))ko('f-bagages-petites','Indiquez le nombre, ou « Aucune ».');
+  if(ar&&document.getElementById('f-retour-autre').checked){var ra=adresseIncomplete(v('f-retour-adr'));if(ra)ko('f-retour-adr',ra);}
   if(!v('f-prenom'))ko('f-prenom','Indiquez votre prénom.');
   if(!v('f-nom'))ko('f-nom','Indiquez votre nom.');
   var tel=v('f-tel').replace(/\D/g,'');
@@ -1896,34 +2115,55 @@ function controlerFormulaire(){
     var m=adresseIncomplete(v(x[0]));if(m)ko(x[0],m);
   });
   if(v('f-depart')&&geoNorm(v('f-depart'))===geoNorm(v('f-arrivee')))ko('f-arrivee',"L'adresse d'arrivée est la même que celle de départ.");
-  if(sens==='decollage'&&texteAeroport(v('f-depart'))&&!texteAeroport(v('f-arrivee')))ko('f-depart',"Vous partez d'un aéroport : choisissez « Depuis l'aéroport » plus haut, ou corrigez cette adresse.");
-  if(sens==='atterrissage'&&texteAeroport(v('f-arrivee'))&&!texteAeroport(v('f-depart')))ko('f-arrivee',"Vous allez vers un aéroport : choisissez « Vers l'aéroport » plus haut, ou corrigez cette adresse.");
+  if(sens==='decollage'&&texteAeroport(v('f-depart'))&&!texteAeroport(v('f-arrivee')))ko('f-depart',"Vous partez d'un aéroport : choisissez « Je reviens (atterrissage) » plus haut, ou corrigez cette adresse.");
+  if(sens==='atterrissage'&&texteAeroport(v('f-arrivee'))&&!texteAeroport(v('f-depart')))ko('f-arrivee',"Vous allez vers un aéroport : choisissez « Je pars (décollage) » plus haut, ou corrigez cette adresse.");
   var auj=dateLocaleISO(0),d=v('f-date'),h=v('f-heure'),d2=v('f-date-retour'),h2=v('f-heure-retour');
   var n=new Date(),maintenant=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
   if(!d)ko('f-date','Indiquez la date.');else if(d<auj)ko('f-date','Cette date est déjà passée.');
   if(!h)ko('f-heure',"Indiquez l'heure.");else if(d===auj&&h<=maintenant)ko('f-heure','Cette heure est déjà passée.');
   if(ar){
-    if(!d2)ko('f-date-retour','Indiquez la date du deuxième trajet.');
-    else if(d&&d2<d)ko('f-date-retour','Le deuxième trajet ne peut pas être avant le premier.');
+    if(!d2)ko('f-date-retour','Indiquez la date du retour.');
+    else if(d&&d2<d)ko('f-date-retour','Le retour ne peut pas être avant l\'aller.');
     if(document.getElementById('f-retour-inconnu').checked)h2='';
     else if(!h2)ko('f-heure-retour',"Indiquez l'heure, ou cochez la case juste en dessous.");
-    else if(d&&d===d2&&h&&h2===h)ko('f-heure-retour',"Vos deux trajets ont la même date et la même heure. Si vous n'avez besoin que d'un trajet, choisissez « Un seul trajet » plus haut.");
-    else if(d&&d===d2&&h&&h2<h)ko('f-heure-retour','Le deuxième trajet ne peut pas être avant le premier.');
+    else if(d&&d===d2&&h&&h2===h)ko('f-heure-retour',"L'aller et le retour ont la même date et la même heure. Si vous n'avez pas besoin du retour, touchez « Modifier le trajet » et choisissez « Aller simple ».");
+    else if(d&&d===d2&&h&&h2<h)ko('f-heure-retour','Le retour ne peut pas être avant l\'aller.');
   }
   err.forEach(function(x){montrerErreur(x[0],x[1]);});
   if(err.length){defilerVers(document.getElementById(err[0][0]).closest('.fg'));return false;}
   return true;
 }
+/* 2e trajet vers une autre adresse : [depart, arrivee] ou null */
+function retourAilleurs(){
+  var v=function(i){return document.getElementById(i).value.trim();},a=v('f-retour-adr');
+  if(v('f-type')!=='ar'||!document.getElementById('f-retour-autre').checked||!a)return null;
+  return v('f-sens')==='atterrissage'?[a,v('f-depart')]:[v('f-arrivee'),a];
+}
+/* le retour ailleurs est ajoute aux notes : il part ainsi dans le mail et dans l'appli */
+function noterRetour(){
+  var n=document.getElementById('f-notes'),x=retourAilleurs();
+  n.value=n.value.replace(/(^|\n)Trajet retour : [^\n]*/,'').trim();
+  if(x)n.value=(n.value?n.value+'\n':'')+'Trajet retour : '+x.join(' → ');
+}
 /* Prix de la demande : celui du calculateur s'il porte sur le meme trajet, sinon une estimation */
 async function tarifDemande(o){
-  var c=window._calcResult;
-  if(c&&c.prix&&(c.type!=='aller')===(o.type==='ar')&&(c.veh==='talento')===o.minivan&&(c.sens==='prive')===(o.sens==='prive')
-    &&geoNorm(c.dep)===geoNorm(o.depart)&&geoNorm(c.arr)===geoNorm(o.arrivee))return c;
-  return estimatePriceFallback(o.depart,o.arrivee,o.type,o.minivan,o.sens==='prive');
+  var c=window._calcResult,ar=o.type==='ar',r=null;
+  if(c&&c.prixAller&&(c.veh==='talento')===o.minivan&&(c.sens==='')===(o.sens==='prive')
+    &&geoNorm(c.dep)===geoNorm(o.depart)&&geoNorm(c.arr)===geoNorm(o.arrivee))r=Object.assign({},c,{prix:ar&&!o.retour?2*c.prixAller:c.prixAller});
+  else r=await estimatePriceFallback(o.depart,o.arrivee,ar&&!o.retour?'ar':'aller',o.minivan,o.sens==='prive');
+  if(!r||!r.prix||!o.retour)return r;
+  /* 2e trajet a une autre adresse : son prix est calcule a part */
+  if(o.sens==='prive')return null;
+  var x=o.retour.split(' → '),p=await Promise.all(x.map(function(q){return geocodeAdresse(q);}));
+  var d=_calerAeroport(p[0],x[0]),a=_calerAeroport(p[1],x[1]);if(!d||!a)return null;
+  var rt=await routeCalculer(d,a);if(!rt)return null;
+  var km=Math.round(rt.distance/1000);if(km>400)return null;
+  return Object.assign({},r,{prix:r.prix+await _prixRetour({dep:d,arr:a,km:km,depTxt:x[0],arrTxt:x[1]},o.minivan),estime:true});
 }
 function lireDemandeTarif(){
   var v=function(id){return document.getElementById(id).value;};
-  return {type:v('f-type'),sens:v('f-sens'),depart:v('f-depart').trim(),arrivee:v('f-arrivee').trim(),
+  var x=v('f-type')==='ar'&&retourAilleurs();
+  return {retour:x?x.join(' → '):'',type:v('f-type'),sens:v('f-sens'),depart:v('f-depart').trim(),arrivee:v('f-arrivee').trim(),
     minivan:besoinMinivan(parseInt(v('f-passagers'))||1,parseInt(v('f-bagages-grandes'))||0,v('f-vehicule-pref'))};
 }
 function tarifMemorise(){
@@ -1945,20 +2185,22 @@ function adressesAVerifier(){
 function verifierDemande(e){
   e.preventDefault();
   if(!controlerFormulaire())return;
+  noterRetour();
   var v=function(id){return document.getElementById(id).value.trim();};
   var sel=function(id){var s=document.getElementById(id);return s.options[s.selectedIndex].text;};
   var sens=v('f-sens'),ar=v('f-type')==='ar',L=LIBELLES[sens],o=lireDemandeTarif();
   var l=function(a,b){return b?'<div class="rc-l"><span>'+a+'</span><span>'+escHtml(b)+'</span></div>':'';};
   var hTxt=function(x){return x.replace(' *','');};
-  var bloc=function(t,dep,arr,d,hl,h,vol){return '<div class="rc-bloc"><div class="rc-titre">'+escHtml(t)+'</div>'+l('Départ',dep)+l('Arrivée',arr)+l('Date',fmtDateClient(d))+l(hTxt(hl),h||'à nous communiquer')+l('Vol',vol)+'</div>';};
+  var bloc=function(t,dep,arr,d,hl,h,vol,av){return '<div class="rc-bloc"><div class="rc-titre">'+escHtml(t)+'</div>'+l('Départ',dep)+l('Arrivée',arr)+l('Date',fmtDateClient(d))+l(hTxt(hl),h||'à nous communiquer')+l('Numéro de vol',vol)+l("À l'aéroport",av)+'</div>';};
   var inconnu=document.getElementById('f-retour-inconnu').checked;
-  var volUtile=sens==='atterrissage'?v('f-vol').toUpperCase():'';
+  var volUtile=sens==='atterrissage'?(v('f-vol').toUpperCase()||'à nous communiquer'):'';
   var html='<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:6px">Vérifiez votre demande</h3><p class="f-aide" style="margin-bottom:16px">Elle n\'est pas encore envoyée.</p>';
-  html+=bloc((ar?'Trajet 1 : ':'')+L.t1,v('f-depart'),v('f-arrivee'),v('f-date'),L.h,v('f-heure'),volUtile);
-  if(ar)html+=bloc('Trajet 2 : '+L.t2,v('f-arrivee'),v('f-depart'),v('f-date-retour'),L.h2,inconnu?'':v('f-heure-retour'),sens==='prive'?'':v('f-vol-retour').toUpperCase());
+  html+=bloc(ar?L.T1:L.t1,v('f-depart'),v('f-arrivee'),v('f-date'),L.h,v('f-heure'),volUtile,sens==='decollage'?sel('f-marge'):'');
+  var autre=ar&&retourAilleurs();
+  if(ar)html+=bloc(L.T2,autre?autre[0]:v('f-arrivee'),autre?autre[1]:v('f-depart'),v('f-date-retour'),L.h2,inconnu?'':v('f-heure-retour'),sens==='decollage'?v('f-vol-retour').toUpperCase()||'à nous communiquer':'',sens==='atterrissage'?sel('f-marge'):'');
   var bag=[];if(v('f-bagages-grandes')!=='0')bag.push(sel('f-bagages-grandes'));if(v('f-bagages-petites')!=='0')bag.push(sel('f-bagages-petites'));if(v('f-equipement')!=='aucun')bag.push(sel('f-equipement'));
-  html+='<div class="rc-bloc"><div class="rc-titre">Vous</div>'+l('Nom',v('f-prenom')+' '+v('f-nom'))+l('Téléphone',v('f-tel'))+l('E-mail',v('f-email'))+l('Passagers',v('f-passagers'))+l('Véhicule',o.minivan?'Minivan':'Berline')+l('Bagages',bag.join(', ')||'aucun indiqué')+l('Siège enfant',v('f-sieges-bebe')==='non'?'non demandé':sel('f-sieges-bebe'))+l('Notes',v('f-notes'))+'</div>';
-  html+='<div class="rc-bloc"><div class="rc-titre">'+(ar?'Prix pour les 2 trajets':'Prix')+'</div><div id="rc-prix" class="rc-l"><span style="flex:1">Calcul en cours…</span></div></div>';
+  html+='<div class="rc-bloc"><div class="rc-titre">Vous</div>'+l('Nom',v('f-prenom')+' '+v('f-nom'))+l('Téléphone',v('f-tel'))+l('E-mail',v('f-email'))+l('Passagers',v('f-passagers'))+l('Véhicule',o.minivan?'Minivan':'Berline')+l('Bagages',bag.join(', ')||'aucune valise')+l('Siège enfant',v('f-sieges-bebe')==='non'?'non demandé':sel('f-sieges-bebe'))+l('Notes',v('f-notes'))+'</div>';
+  html+='<div class="rc-bloc"><div class="rc-titre">'+(ar?'Prix aller-retour':'Prix')+'</div><div id="rc-prix" class="rc-l"><span style="flex:1">Calcul en cours…</span></div></div>';
   var notes=[],maison=sens==='decollage'?[['f-depart','de départ']]:sens==='atterrissage'?[['f-arrivee',"d'arrivée"]]:[['f-depart','de départ'],['f-arrivee',"d'arrivée"]];
   maison.forEach(function(m){if(!/\d/.test(v(m[0]).replace(/\d{4}/g,'')))notes.push("Il n'y a pas de numéro de maison dans l'adresse "+m[1]+'. Ajoutez-le si possible.');});
   if(new Date(v('f-date')+'T'+v('f-heure')).getTime()-Date.now()<86400000)notes.push('Votre trajet est dans moins de 24 heures : appelez-nous aussi au <a href="tel:+32471692650" style="color:inherit;font-weight:600">0471 69 26 50</a>.');
@@ -1982,13 +2224,13 @@ function retourAuFormulaire(sansDefiler){
 function majLienWaCalc(){
   var a=document.getElementById('calc-wa'),r=window._calcResult;if(!a||!r)return;
   var v=function(id){var e=document.getElementById(id);return e?e.value:'';};
-  var t='Bonjour, je souhaite réserver ce trajet :\n'+({aller:'Aller simple','ar-jour':'Aller-retour même jour','ar-diff':'Aller-retour'}[r.type])+'\nDépart : '+r.dep+'\nArrivée : '+r.arr;
+  var t='Bonjour, je souhaite réserver ce trajet :\n'+'Départ : '+r.dep+'\nArrivée : '+r.arr;
   if(v('calc-date-aller'))t+='\nDate : '+fmtDateClient(v('calc-date-aller'));
   if(v('calc-heure-aller'))t+='\n'+document.getElementById('calc-heure-label').textContent+' : '+v('calc-heure-aller');
   if(r.type==='ar-jour'&&v('calc-heure-retour-jour'))t+='\nRetour le même jour : '+v('calc-heure-retour-jour');
   if(r.type==='ar-diff'&&v('calc-date-retour-diff'))t+='\nRetour : '+fmtDateClient(v('calc-date-retour-diff'))+' '+v('calc-heure-retour-diff');
   if(r.retourTexte)t+='\nTrajet retour : '+r.retourTexte;
-  t+='\nPassagers : '+r.passagers+'\nPrix affiché sur le site : '+r.prix+' €';
+  t+='\nPassagers : '+r.passagers+'\nPrix affiché sur le site : '+r.prixAller+' € (aller-retour : '+(2*r.prixAller)+' €)';
   if(window.trMessage)t=trMessage(t);
   a.href='https://wa.me/32471692650?text='+encodeURIComponent(t);
 }
@@ -2000,10 +2242,15 @@ function dateLocaleISO(dec){var d=new Date();d.setDate(d.getDate()+(dec||0));ret
   ['f-date','f-date-retour','calc-date-aller','calc-date-retour-diff'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.min=auj;});
   document.querySelectorAll('#resa-form .fi').forEach(function(el){['input','change'].forEach(function(ev){el.addEventListener(ev,function(){effacerErreur(el);});});});
   document.getElementById('resa-form').noValidate=true; /* nos messages, plus clairs, remplacent ceux du navigateur */
-  document.getElementById('f-retour-inconnu').addEventListener('change',function(){var h=document.getElementById('f-heure-retour');h.disabled=this.checked;h.style.opacity=this.checked?'0.4':'';if(this.checked)h.value='';effacerErreur(h);});
+  [['f-retour-inconnu',['f-heure-retour','f-vol-retour']],['f-vol-inconnu',['f-vol']]].forEach(function(x){
+    document.getElementById(x[0]).addEventListener('change',function(){var c=this.checked;x[1].forEach(function(i){var h=document.getElementById(i);h.disabled=c;h.style.opacity=c?'0.4':'';if(c)h.value='';effacerErreur(h);});});
+  });
   majLibellesFormulaire();
   var fd=document.getElementById('f-date'),fdr=document.getElementById('f-date-retour');
-  if(fd&&fdr)fd.addEventListener('change',function(){if(fd.value)fdr.min=fd.value;});
+  if(fd&&fdr){
+    fd.addEventListener('change',function(){if(fd.value)fdr.min=fd.value;if(window._memeJour){fdr.value=fd.value;effacerErreur(fdr);}}); /* aller-retour le meme jour : la date suit */
+    fdr.addEventListener('change',function(){if(fdr.value!==fd.value)window._memeJour=false;});
+  }
 })();
 
 async function submitForm(e){
@@ -2033,13 +2280,15 @@ async function submitForm(e){
   var vehiculePref=data.get('vehicule_pref')||'auto';
   var atterr=(data.get('sens')==='atterrissage'),prive=(data.get('sens')==='prive');
   if(document.getElementById('f-retour-inconnu').checked)heureR='';
-  if(prive)volRetour='';
+  if(prive||atterr)volRetour='';
   var libRetour=prive?'prise en charge':atterr?'decollage':'atterrissage';
   var retourAff=fmtDateFR(dateR)+(heureR?' a '+heureR+' ('+libRetour+')':' - HEURE A DEMANDER AU CLIENT');
-  var titreRetour=atterr?'2e TRAJET (vers l\'aeroport)':'RETOUR';
+  var titreRetour=atterr?'RETOUR (vers l\'aeroport)':'RETOUR';
   var aVerif=adressesAVerifier();
   var alerteAdr=aVerif.length?'adresse '+aVerif.join(' et ')+' tapee a la main, a confirmer avec le client':'';
   if(!atterr)vol='';
+  if(atterr&&!vol)alerteAdr+=(alerteAdr?' ; ':'')+'numero de vol a demander au client';
+  if(!atterr&&!prive&&type==='ar'&&!volRetour)alerteAdr+=(alerteAdr?' ; ':'')+'numero de vol retour a demander au client';
   var equipLabels={'aucun':'','ski':'Materiel ski / sport','velo':'Velo'};
   var bagParts=[];
   if(bagagesGrandes>0)bagParts.push(bagagesGrandes+' grande'+(bagagesGrandes>1?'s':'')+' valise'+(bagagesGrandes>1?'s':''));
@@ -2089,8 +2338,9 @@ async function submitForm(e){
   msg+='Passagers: '+passagers+nl;
   if(bagagesLabel&&bagagesLabel!=='Aucun')msg+='Bagages: '+bagagesLabel+nl;
   if(siegesBebe&&siegesBebe!=='non')msg+='Siege: '+(bebeLabels[siegesBebe]||siegesBebe)+nl;
-  if(type==='ar'&&dateR)msg+=(atterr?'2e trajet (vers l\'aeroport): ':'Retour: ')+retourAff.replace(' - HEURE A DEMANDER AU CLIENT',' (heure a confirmer)')+nl;
+  if(type==='ar'&&dateR)msg+=(atterr?'Retour (vers l\'aeroport): ':'Retour: ')+retourAff.replace(' - HEURE A DEMANDER AU CLIENT',' (heure a confirmer)')+nl;
   if(type==='ar'&&volRetour)msg+='Vol retour: '+volRetour+nl;
+  if(type==='ar'&&atterr)msg+='Marge souhaitee avant vol: '+margeAff+nl;
   if(notes)msg+=nl+'Notes: '+notes+nl;
   if(calcResult&&calcResult.prix){
     msg+=nl+'━━━━━━━━━━━━━━━━━━━━━━━'+nl;
@@ -2124,6 +2374,7 @@ async function submitForm(e){
       (siegesBebe&&siegesBebe!=='non'?'SIEGE ENFANT: '+(bebeLabels[siegesBebe]||siegesBebe)+'\n':'')+
       (type==='ar'&&dateR?titreRetour+': '+retourAff+'\n':'')+
       (type==='ar'&&volRetour?'VOL RETOUR: '+volRetour+'\n':'')+
+      (type==='ar'&&atterr?'MARGE SOUHAITEE AVANT LE VOL RETOUR: '+margeAff+'\n':'')+
       (notes?'NOTES: '+notes+'\n':'')+
       (calcResult&&calcResult.prix?'TARIF ESTIME: '+calcResult.prix+'EUR - '+calcResult.km+' km'+(calcResult.estime?' (estimation auto)':''):'TARIF: non calcule')
   };
@@ -2132,7 +2383,7 @@ async function submitForm(e){
   if(langueClient)infosApp.push('LANGUE DU CLIENT: '+langueClient);
   if(atterr)infosApp.push('ATTERRISSAGE a '+heure+' - recuperation a l\'aeroport');
   if(prive)infosApp.push('TRAJET SANS AVION - prise en charge a '+heure);
-  if(type==='ar')infosApp.push((atterr?'2e trajet vers l\'aeroport: ':'Retour: ')+(heureR?heureR+' ('+libRetour+')':'heure a demander au client'));
+  if(type==='ar')infosApp.push((atterr?'Retour vers l\'aeroport: ':'Retour: ')+(heureR?heureR+' ('+libRetour+')':'heure a demander au client')+(atterr?' - marge '+margeAff:''));
   if(alerteAdr)infosApp.push('A VERIFIER: '+alerteAdr);
   if(notes)infosApp.push(notes);
   /* Demande envoyée aussi dans l'application (Firebase) — en parallèle, sans bloquer l'e-mail ni WhatsApp */
@@ -2232,6 +2483,9 @@ function envoyerDemandeApp(d){
     .catch(function(e){clearTimeout(to);console.warn('Demande app : échec',e);});
 }
 
+document.getElementById('calc-plus-btn').addEventListener('click',function(){
+  var x=document.getElementById('calc-plus'),o=x.style.display==='none';x.style.display=o?'':'none';this.setAttribute('aria-expanded',o);
+});
 // ===== EVENT LISTENERS BOUTONS =====
 
 // ===== INIT IMMÉDIATE (script en bas de page, DOM déjà chargé) =====
@@ -2273,7 +2527,7 @@ function envoyerDemandeApp(d){
   var sensRow=document.getElementById('form-sens-row');
   if(sensRow){
     sensRow.querySelectorAll('.form-type-btn').forEach(function(btn){
-      btn.addEventListener('click', function(){ setFormSens(this.getAttribute('data-val')); });
+      btn.addEventListener('click', function(){ setFormSens(this.getAttribute('data-val'));remettreAeroport('f-dep','f-arr',this.getAttribute('data-val')); });
     });
   }
 
@@ -2330,6 +2584,7 @@ function envoyerDemandeApp(d){
 
   // --- Autocomplete nouveaux champs retour ---
   var newAcFields=[
+    ['f-retour-adr','ac-f-ret','f-ret'],
     ['f-depart','ac-f-dep','f-dep'],
     ['f-arrivee','ac-f-arr','f-arr'],
     ['calc-dep-retour-jour','ac-calc-dep-ret-jour','dep-ret-jour'],
@@ -2442,12 +2697,10 @@ document.addEventListener('click', function(e){
     var atterr=((document.getElementById('calc-sens')||{}).value==='atterrissage');
     if(lblH) lblH.innerHTML = prive ? "Heure de prise en charge" : (atterr ? "Heure d'atterrissage" : "Heure de d&eacute;collage");
     var ct=(document.getElementById('calc-type')||{}).value,ar=(ct!=='aller');
-    var sb=document.querySelectorAll('#calc-sens-grid .calc-type-btn');
-    if(sb[0])sb[0].innerHTML=ar?"&#9992;&#65039; D'abord vers l'a&eacute;roport":"&#9992;&#65039; Je pars (d&eacute;collage)";
-    if(sb[1])sb[1].innerHTML=ar?"&#128748; D'abord depuis l'a&eacute;roport":"&#128748; Je reviens (atterrissage)";
+    var sl=document.querySelector('#calc-sens-field label');if(sl)sl.textContent=ar?'Votre premier trajet':'Votre vol';
     var sa=document.getElementById('calc-sens-aide');
-    if(sa){sa.style.display=(atterr&&ar)?'block':'none';sa.textContent="Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport. Pour rentrer seulement chez vous, choisissez « Aller simple ».";}
-    var lr=prive?'Heure de prise en charge au retour':(atterr?'Heure de décollage (2e trajet)':"Heure d'atterrissage au retour");
+    if(sa){sa.style.display=ar?'block':'none';sa.textContent=atterr?"Vous atterrissez d'abord, puis nous vous reconduisons à l'aéroport. Pour rentrer seulement chez vous, choisissez « Aller simple ».":"Nous vous conduisons à l'aéroport, puis nous venons vous rechercher à votre retour.";}
+    var lr=prive?'Heure de prise en charge au retour':(atterr?'Heure de décollage du vol retour':"Heure d'atterrissage au retour");
     ['calc-lbl-hrj','calc-lbl-hrd'].forEach(function(id){var x=document.getElementById(id);if(x)x.textContent=lr;});
     var sf=document.getElementById('calc-sens-field'); if(sf) sf.style.display = prive ? 'none' : '';
     if(lblT) lblT.innerHTML = prive ? "Aller simple ou aller-retour&nbsp;?" : "Type de course";
@@ -2455,7 +2708,7 @@ document.addEventListener('click', function(e){
     if(grid){
       var b=grid.querySelectorAll('.calc-type-btn');
       if(b[0]) b[0].innerHTML = prive ? '&rarr; Aller simple' : '&rarr; Aller simple';
-      if(b[1]) b[1].innerHTML = prive ? '&#8644; Aller-retour' : '&#8644; A/R m&ecirc;me jour';
+      if(b[1]) b[1].innerHTML = prive ? '&#8644; Aller-retour' : '&#8644; Aller-retour m&ecirc;me jour';
       if(b[2]) b[2].style.display = prive ? 'none' : '';
       /* si A/R date differente etait selectionne, on repasse sur aller simple */
       if(prive && document.getElementById('calc-type').value==='ar-diff'){
@@ -2492,6 +2745,7 @@ document.addEventListener('click', function(e){
     b.classList.add('active');
     var f=document.getElementById('calc-sens');
     if(f)f.value=b.dataset.sens;
+    if(remettreAeroport('dep','arr',b.dataset.sens))calcPrixPerime(true);
     maj();
   });
 
