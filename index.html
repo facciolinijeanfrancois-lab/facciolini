@@ -23,7 +23,7 @@ gtag('consent', 'default', {
 <meta name="google-site-verification" content="KEJicqAPhrPprYoKD6ViFXxWAXGTJ-IJHju8TzPOV3c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Navette aéroport Charleroi et Zaventem | Facciolini Mobility</title>
-<meta name="description" content="Navette aéroport à domicile depuis le Hainaut : Charleroi dès 60€, Zaventem dès 85€. Prix fixe, 24h/24 et 7j/7. ★ 5/5 sur Google. ☎ 0471 69 26 50.">
+<meta name="description" content="Navette aéroport à domicile depuis le Hainaut : Charleroi dès 60€, Zaventem dès 85€. Prix fixe, 24h/24 et 7j/7. ★ 5/5 sur Google. ☎ 0471 69 26 50 / 0472 72 91 10.">
 <meta name="keywords" content="chauffeur privé Hainaut, navette aéroport Zaventem, navette Charleroi, taxi Carnières, transport privé Mons, chauffeur Morlanwelz, navette Brussels Airport, VTC Belgique">
 <meta name="robots" content="index, follow">
 <meta name="geo.region" content="BE-WHT">
@@ -36,7 +36,7 @@ gtag('consent', 'default', {
 
 <!-- Open Graph -->
 <meta property="og:title" content="Navette aéroport Charleroi et Zaventem | Facciolini Mobility">
-<meta property="og:description" content="Navette aéroport à domicile depuis le Hainaut : Charleroi dès 60€, Zaventem dès 85€. Prix fixe, 24h/24 et 7j/7. ★ 5/5 sur Google. ☎ 0471 69 26 50.">
+<meta property="og:description" content="Navette aéroport à domicile depuis le Hainaut : Charleroi dès 60€, Zaventem dès 85€. Prix fixe, 24h/24 et 7j/7. ★ 5/5 sur Google. ☎ 0471 69 26 50 / 0472 72 91 10.">
 <meta property="og:url" content="https://facciolinimobility.be">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://facciolinimobility.be/og-image.png">
@@ -55,7 +55,7 @@ gtag('consent', 'default', {
   "name": "Facciolini Mobility",
   "description": "Navette aéroport et chauffeur privé dans le Hainaut, Belgique. Transport privé 24h/24 et 7j/7 vers Zaventem, Charleroi et toute la Belgique.",
   "url": "https://facciolinimobility.be",
-  "telephone": "+32471692650",
+  "telephone": ["+32471692650", "+32472729110"],
   "email": "facciolini.mobility@outlook.com",
   "image": "https://facciolinimobility.be/icon-512.png",
   "address": {
@@ -427,6 +427,7 @@ if(LANG)document.body.className+=' lg';
       <div class="hero-actions fade-up-3">
         <a href="#calculateur" class="btn btn-gold">Calculer mon tarif</a>
         <a href="tel:+32471692650" class="btn btn-outline">📞 0471 69 26 50</a>
+        <a href="tel:+32472729110" class="btn btn-outline">📞 0472 72 91 10</a>
       </div>
       <div class="hero-stats">
         <div>
@@ -899,6 +900,10 @@ if(LANG)document.body.className+=' lg';
             <div class="resa-contact-icon">📞</div>
             <div><div class="resa-contact-label">Téléphone</div><div class="resa-contact-val">0471 69 26 50</div></div>
           </a>
+          <a href="tel:+32472729110" class="resa-contact-item" style="cursor:pointer">
+            <div class="resa-contact-icon">📞</div>
+            <div><div class="resa-contact-label">Téléphone</div><div class="resa-contact-val">0472 72 91 10</div></div>
+          </a>
           <a href="https://wa.me/32471692650" target="_blank" class="resa-contact-item" style="cursor:pointer">
             <div class="resa-contact-icon">💬</div>
             <div><div class="resa-contact-label">WhatsApp</div><div class="resa-contact-val">Message direct</div></div>
@@ -1088,6 +1093,7 @@ if(LANG)document.body.className+=' lg';
       <div class="footer-col">
         <h4>Contact</h4>
         <a href="tel:+32471692650">📞 0471 69 26 50</a>
+        <a href="tel:+32472729110">📞 0472 72 91 10</a>
         <a href="https://wa.me/32471692650" target="_blank">💬 WhatsApp</a>
         <a href="mailto:facciolini.mobility@outlook.com">✉ Email</a>
         <a href="#reservation">Réserver un trajet</a>
@@ -1561,7 +1567,7 @@ function acAfficher(role,drop,local,enLigne,etat){
   });
   if(etat==='cherche')h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.6"><div class="ac-sub-calc">🔎 Recherche des adresses…</div></div>';
   if(etat==='vide'&&!items.length)h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.75"><div class="ac-sub-calc">Adresse introuvable. Essayez avec la commune (ex. « Rue de Mons, Binche »).</div></div>';
-  if(etat==='panne')h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.85"><div class="ac-sub-calc">'+(items.length?'Votre adresse n\'est pas dans la liste ? ':'')+'Continuez simplement : votre adresse sera localisée au calcul du prix. Ou appelez-nous au <a href="tel:+32471692650" style="pointer-events:auto;color:var(--or)">0471 69 26 50</a>.</div></div>';
+  if(etat==='panne')h+='<div class="ac-item-calc" style="pointer-events:none;opacity:0.85"><div class="ac-sub-calc">'+(items.length?'Votre adresse n\'est pas dans la liste ? ':'')+'Continuez simplement : votre adresse sera localisée au calcul du prix. Ou appelez-nous au <a href="tel:+32471692650" style="pointer-events:auto;color:var(--or)">0471 69 26 50</a> / <a href="tel:+32472729110" style="pointer-events:auto;color:var(--or)">0472 72 91 10</a>.</div></div>';
   if(!h){drop.style.display='none';return;}
   drop.innerHTML=h;drop.style.display='block';
   drop.querySelectorAll('.ac-item-calc[data-i]').forEach(function(d){
@@ -1735,7 +1741,7 @@ async function calculerPrix(sansDefiler){
   const dep=await acLocaliserSiBesoin('dep'),arr=await acLocaliserSiBesoin('arr');
   if(!dep||!arr){
     btn.style.display='inline-flex';load.style.display='none';
-    calcMessage("Nous n'avons pas pu situer "+(!dep?"l'adresse de départ":"l'adresse d'arrivée")+".\n\nChoisissez-la dans la liste qui s'affiche pendant la frappe, ou appelez-nous au 0471 69 26 50 : nous vous donnons le prix tout de suite.");
+    calcMessage("Nous n'avons pas pu situer "+(!dep?"l'adresse de départ":"l'adresse d'arrivée")+".\n\nChoisissez-la dans la liste qui s'affiche pendant la frappe, ou appelez-nous au 0471 69 26 50 ou 0472 72 91 10 : nous vous donnons le prix tout de suite.");
     return;
   }
   try{
@@ -1747,7 +1753,7 @@ async function calculerPrix(sansDefiler){
     if(!km){throw new Error('Distance non calculée');}
     if(km>400){
       btn.style.display='block';load.style.display='none';
-      calcMessage("La distance calcul\u00e9e ("+km+" km) semble anormale.\n\nV\u00e9rifiez que vous avez bien s\u00e9lectionn\u00e9 vos adresses dans la liste d\u00e9roulante. Si le trajet est r\u00e9ellement aussi long, appelez-nous au 0471 69 26 50 pour un devis sur mesure.");
+      calcMessage("La distance calcul\u00e9e ("+km+" km) semble anormale.\n\nV\u00e9rifiez que vous avez bien s\u00e9lectionn\u00e9 vos adresses dans la liste d\u00e9roulante. Si le trajet est r\u00e9ellement aussi long, appelez-nous au 0471 69 26 50 ou 0472 72 91 10 pour un devis sur mesure.");
       return;
     }
     const choix=document.getElementById('calc-type').value;
@@ -1758,7 +1764,7 @@ async function calculerPrix(sansDefiler){
     const retour=await _retourDifferent(type,dep,arr);
     if(retour&&retour.erreur){
       btn.style.display='inline-flex';load.style.display='none';
-      calcMessage((retour.erreur==='adresse'?"Nous n'avons pas pu situer l'adresse du trajet retour. Choisissez-la dans la liste qui s'affiche pendant la frappe":"Le trajet retour semble anormalement long. Vérifiez son adresse")+", ou appelez-nous au 0471 69 26 50.");
+      calcMessage((retour.erreur==='adresse'?"Nous n'avons pas pu situer l'adresse du trajet retour. Choisissez-la dans la liste qui s'affiche pendant la frappe":"Le trajet retour semble anormalement long. Vérifiez son adresse")+", ou appelez-nous au 0471 69 26 50 ou 0472 72 91 10.");
       return;
     }
     const typeLabel={aller:'Aller simple','ar-jour':'Aller-retour même jour','ar-diff':'Aller-retour date différente'}[type];
@@ -1774,7 +1780,7 @@ async function calculerPrix(sansDefiler){
       const dBase=distDepuisBase(dep);
       if(dBase!==null && dBase>RAYON_PRIVE){
         btn.style.display='block';load.style.display='none';
-        calcMessage("Ce d\u00e9part est situ\u00e9 \u00e0 plus de "+RAYON_PRIVE+" km de notre base.\n\nPour ce trajet, contactez-nous directement au 0471 69 26 50 : nous \u00e9tablirons un devis sur mesure.");
+        calcMessage("Ce d\u00e9part est situ\u00e9 \u00e0 plus de "+RAYON_PRIVE+" km de notre base.\n\nPour ce trajet, contactez-nous directement au 0471 69 26 50 ou 0472 72 91 10 : nous \u00e9tablirons un devis sur mesure.");
         return;
       }
       const loin=(dBase!==null && dBase>RAYON_PROCHE);
@@ -1835,7 +1841,7 @@ async function calculerPrix(sansDefiler){
     result.classList.add('show');
     if(!sansDefiler)result.scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){
-    calcMessage("Impossible de calculer la distance. Vérifiez les adresses ou contactez-nous au 0471 69 26 50.");
+    calcMessage("Impossible de calculer la distance. Vérifiez les adresses ou contactez-nous au 0471 69 26 50 ou 0472 72 91 10.");
   }
   btn.style.display='inline-flex';load.style.display='none';
 }
@@ -2203,7 +2209,7 @@ function verifierDemande(e){
   html+='<div class="rc-bloc"><div class="rc-titre">'+(ar?'Prix aller-retour':'Prix')+'</div><div id="rc-prix" class="rc-l"><span style="flex:1">Calcul en cours…</span></div></div>';
   var notes=[],maison=sens==='decollage'?[['f-depart','de départ']]:sens==='atterrissage'?[['f-arrivee',"d'arrivée"]]:[['f-depart','de départ'],['f-arrivee',"d'arrivée"]];
   maison.forEach(function(m){if(!/\d/.test(v(m[0]).replace(/\d{4}/g,'')))notes.push("Il n'y a pas de numéro de maison dans l'adresse "+m[1]+'. Ajoutez-le si possible.');});
-  if(new Date(v('f-date')+'T'+v('f-heure')).getTime()-Date.now()<86400000)notes.push('Votre trajet est dans moins de 24 heures : appelez-nous aussi au <a href="tel:+32471692650" style="color:inherit;font-weight:600">0471 69 26 50</a>.');
+  if(new Date(v('f-date')+'T'+v('f-heure')).getTime()-Date.now()<86400000)notes.push('Votre trajet est dans moins de 24 heures : appelez-nous aussi au <a href="tel:+32471692650" style="color:inherit;font-weight:600">0471 69 26 50</a> / <a href="tel:+32472729110" style="color:inherit;font-weight:600">0472 72 91 10</a>.');
   notes.forEach(function(n){html+='<div class="rc-note">'+n+'</div>';});
   html+='<button type="button" class="form-submit" id="resa-envoyer-btn" onclick="submitForm(event)">Confirmer et envoyer ma demande</button><button type="button" class="rc-modif" id="resa-modif-btn" onclick="retourAuFormulaire()">← Modifier</button><p class="form-note">WhatsApp s\'ouvrira ensuite avec le même résumé.</p>';
   var box=document.getElementById('resa-recap');box.innerHTML=html;box.classList.add('show');
@@ -2444,7 +2450,8 @@ async function submitForm(e){
       '<h3 style="font-family:\'Cormorant Garamond\',serif;font-size:1.5rem;margin-bottom:12px">Demande préparée, mais l\'envoi automatique a échoué</h3>'+
       '<p style="color:var(--gris);margin-bottom:24px">Pas d\'inquiétude : une fenêtre WhatsApp vient de s\'ouvrir avec tous vos détails pré-remplis — merci de cliquer sur Envoyer pour que votre demande nous parvienne bien. Vous pouvez aussi nous appeler directement.</p>'+
       '<a href="'+waUrl+'" target="_blank" class="btn btn-wa">💬 Envoyer sur WhatsApp</a> '+
-      '<a href="tel:+32471692650" class="btn" style="margin-left:8px">📞 Appeler</a>';
+      '<a href="tel:+32471692650" class="btn" style="margin-left:8px">📞 0471 69 26 50</a> '+
+      '<a href="tel:+32472729110" class="btn" style="margin-left:8px">📞 0472 72 91 10</a>';
   }
   successBox.classList.add('show');
   defilerVers(document.querySelector('#reservation .form-wrap'));
